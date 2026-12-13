@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Ingresa o crea tu cuenta en Comparte Huancayo.">
+  <title>Ingresar | Comparte Huancayo</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<a href="#contenido" class="saltar">Saltar al contenido</a>
+<div id="app" v-cloak>
+  <nav class="navbar fixed-top" aria-label="Menú">
+    <div class="container">
+      <a class="navbar-brand" href="index.html"><img src="img/logo.svg" alt="">Comparte Huancayo</a>
+      <div class="d-flex gap-2">
+        <button class="btn btn-accesible" type="button" @click="alternarLetra" :aria-pressed="letraGrande" title="Letra más grande">A+</button>
+        <button class="btn btn-accesible" type="button" @click="alternarContraste" :aria-pressed="altoContraste" title="Alto contraste"><i class="bi bi-circle-half" aria-hidden="true"></i><span class="visually-hidden">Alto contraste</span></button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="contenido" class="seccion">
+    <div class="container pt-5">
+      <div class="row justify-content-center">
+        <div class="col-lg-7 col-xl-6">
+          <ul class="nav nav-pills nav-fill mb-3 caja-formulario p-2" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link btn-tactil" :class="{ active: modo === 'login' }" type="button" role="tab" :aria-selected="modo === 'login'" @click="modo = 'login'">
+                <i class="bi bi-box-arrow-in-right"></i> Ingresar</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link btn-tactil" :class="{ active: modo === 'registro' }" type="button" role="tab" :aria-selected="modo === 'registro'" @click="modo = 'registro'">
+                <i class="bi bi-person-plus"></i> Crear cuenta</button>
+            </li>
+          </ul>
+
+          <!-- ===== Inicio de sesión ===== -->
+          <form v-if="modo === 'login'" class="caja-formulario" @submit.prevent="ingresar" novalidate>
+            <h1 class="h4 fw-bold mb-3">Ingresa a tu cuenta</h1>
+            <div v-if="errorGeneral" class="alert alert-danger" role="alert">{{ errorGeneral }}</div>
+            <div class="mb-3">
+              <label class="form-label" for="l-correo">Correo</label>
+              <input id="l-correo" type="email" class="form-control" v-model="login.correo" autocomplete="username" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="l-password">Contraseña</label>
+              <div class="input-group">
+                <input id="l-password" :type="verPassword ? 'text' : 'password'" class="form-control" v-model="login.password" autocomplete="current-password" required>
+                <button class="btn btn-outline-secondary" type="button" @click="verPassword = !verPassword" :aria-label="verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  <i class="bi" :class="verPassword ? 'bi-eye-slash' : 'bi-eye'"></i></button>
+              </div>
+            </div>
+            <div class="d-grid"><button class="btn btn-primary btn-lg btn-tactil" :disabled="enviando">
+              <span v-if="enviando" class="spinner-border spinner-border-sm"></span> Ingresar</button></div>
+            <p class="small texto-suave mt-3 mb-0">¿No tienes cuenta? <a href="#" @click.prevent="modo = 'registro'">Regístrate gratis</a>.</p>
+          </form>
+
+          <!-- ===== Registro ===== -->
+          <form v-else class="caja-formulario" @submit.prevent="registrarse" novalidate>
+            <h1 class="h4 fw-bold mb-3">Crea tu cuenta gratis</h1>
+            <div v-if="errorGeneral" class="alert alert-danger" role="alert">{{ errorGeneral }}</div>
+
+            <fieldset class="mb-3">
+              <legend class="form-label fs-6">¿Cómo vas a participar?</legend>
+              <div class="row g-2">
+                <div class="col-6">
+                  <input type="radio" class="btn-check" id="r-donante" value="donante" v-model="registro.rol">
+                  <label class="btn btn-outline-primary w-100 btn-tactil py-3" for="r-donante"><i class="bi bi-gift fs-4 d-block"></i>Quiero donar</label>
+                </div>
+                <div class="col-6">
+                  <input type="radio" class="btn-check" id="r-comedor" value="comedor" v-model="registro.rol">
+                  <label class="btn btn-outline-primary w-100 btn-tactil py-3" for="r-comedor"><i class="bi bi-house-heart fs-4 d-block"></i>Soy un comedor</label>
+                </div>
+              </div>
+            </fieldset>
+            <div v-if="registro.rol === 'comedor'" class="alert alert-info small">
+              <i class="bi bi-info-circle"></i> La coordinación revisará los datos de tu comedor antes de que puedas reservar alimentos.
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label" for="r-nombre">{{ registro.rol === 'comedor' ? 'Nombre de la persona responsable' : 'Tu nombre' }}</label>
+                <input id="r-nombre" class="form-control" :class="{ 'is-invalid': errores.nombre }" v-model="registro.nombre" autocomplete="name">
+                <div class="invalid-feedback">{{ errores.nombre }}</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="r-organizacion">{{ registro.rol === 'comedor' ? 'Nombre del comedor u olla común' : 'Negocio u organización (opcional)' }}</label>
+                <input id="r-organizacion" class="form-control" :class="{ 'is-invalid': errores.organizacion }" v-model="registro.organizacion" autocomplete="organization">
+                <div class="invalid-feedback">{{ errores.organizacion }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="r-telefono">Celular</label>
+                <input id="r-telefono" type="tel" inputmode="numeric" maxlength="9" class="form-control" :class="{ 'is-invalid': errores.telefono }" v-model="registro.telefono" autocomplete="tel-national" placeholder="9XXXXXXXX">
+                <div class="invalid-feedback">{{ errores.telefono }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="r-distrito">Distrito</label>
+                <select id="r-distrito" class="form-select" :class="{ 'is-invalid': errores.distrito }" v-model="registro.distrito">
+                  <option value="" disabled>Elige...</option>
+                  <option v-for="d in distritos" :key="d">{{ d }}</option>
+                </select>
+                <div class="invalid-feedback">{{ errores.distrito }}</div>
+              </div>
+              <template v-if="registro.rol === 'comedor'">
+                <div class="col-md-8">
+                  <label class="form-label" for="r-direccion">Dirección del comedor</label>
+                  <input id="r-direccion" class="form-control" :class="{ 'is-invalid': errores.direccion }" v-model="registro.direccion" autocomplete="street-address">
+                  <div class="invalid-feedback">{{ errores.direccion }}</div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="r-beneficiarios">Personas que atiende</label>
+                  <input id="r-beneficiarios" type="number" min="1" class="form-control" :class="{ 'is-invalid': errores.beneficiarios }" v-model.number="registro.beneficiarios">
+                  <div class="invalid-feedback">{{ errores.beneficiarios }}</div>
+                </div>
+              </template>
+              <div class="col-12">
+                <label class="form-label" for="r-correo">Correo</label>
+                <input id="r-correo" type="email" class="form-control" :class="{ 'is-invalid': errores.correo }" v-model="registro.correo" autocomplete="email">
+                <div class="invalid-feedback">{{ errores.correo }}</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="r-password">Contraseña</label>
+                <input id="r-password" type="password" class="form-control" :class="{ 'is-invalid': errores.password }" v-model="registro.password" autocomplete="new-password" aria-describedby="ayuda-password">
+                <div id="ayuda-password" class="form-text">Mínimo 8 caracteres, con al menos una letra y un número.</div>
+                <div class="invalid-feedback">{{ errores.password }}</div>
+              </div>
+              <div class="col-12">
+                <div class="form-check">
+                  <input id="r-terminos" type="checkbox" class="form-check-input" :class="{ 'is-invalid': errores.aceptaTerminos }" v-model="registro.aceptaTerminos">
+                  <label class="form-check-label" for="r-terminos">Acepto los <a href="privacidad.html" target="_blank" rel="noopener">términos y la política de privacidad</a>
+                    (mis datos de contacto solo se comparten con quien participe en una donación conmigo).</label>
+                  <div class="invalid-feedback">{{ errores.aceptaTerminos }}</div>
+                </div>
+              </div>
+            </div>
+            <div class="d-grid mt-3"><button class="btn btn-primary btn-lg btn-tactil" :disabled="enviando">
+              <span v-if="enviando" class="spinner-border spinner-border-sm"></span> Crear cuenta</button></div>
+          </form>
+
+          <p class="text-center mt-3"><a href="index.html"><i class="bi bi-arrow-left"></i> Volver al inicio</a></p>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div v-if="aviso.visible" class="aviso" :class="'aviso-' + aviso.tipo" role="status" aria-live="polite">{{ aviso.texto }}</div>
+</div>
+
+<script src="/vendor/vue/vue.global.prod.js"></script>
+<script type="module" src="js/ingresar.js"></script>
+</body>
+</html>

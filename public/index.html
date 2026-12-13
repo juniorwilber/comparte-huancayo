@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Comparte Huancayo: plataforma para donar alimentos próximos a vencer a los comedores populares de Huancayo, Junín.">
+  <title>Comparte Huancayo | Alimentos que llegan a quien los necesita</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<a href="#contenido" class="saltar">Saltar al contenido</a>
+<div id="app" v-cloak>
+
+  <!-- ===== Menú ===== -->
+  <header>
+    <nav class="navbar navbar-expand-lg fixed-top" aria-label="Menú principal">
+      <div class="container">
+        <a class="navbar-brand" href="#inicio"><img src="img/logo.svg" alt="">Comparte Huancayo</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="menu">
+          <ul class="navbar-nav ms-auto align-items-lg-center">
+            <li class="nav-item"><a class="nav-link" href="#donaciones">Donaciones</a></li>
+            <li class="nav-item"><a class="nav-link" href="#necesidades">Necesidades</a></li>
+            <li class="nav-item"><a class="nav-link" href="#impacto">Impacto</a></li>
+            <li class="nav-item"><a class="nav-link" href="#como-funciona">Cómo funciona</a></li>
+            <li class="nav-item"><a class="nav-link" href="#contacto">Contacto</a></li>
+          </ul>
+          <div class="d-flex gap-2 ms-lg-3 my-2 my-lg-0">
+            <button class="btn btn-accesible" type="button" @click="alternarLetra" :aria-pressed="letraGrande" title="Letra más grande">A+</button>
+            <button class="btn btn-accesible" type="button" @click="alternarContraste" :aria-pressed="altoContraste" title="Alto contraste"><i class="bi bi-circle-half" aria-hidden="true"></i><span class="visually-hidden">Alto contraste</span></button>
+            <a v-if="usuario" class="btn btn-primary btn-tactil" href="panel.html"><i class="bi bi-person-circle"></i> Mi panel</a>
+            <a v-else class="btn btn-primary btn-tactil" href="ingresar.html"><i class="bi bi-box-arrow-in-right"></i> Ingresar</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="contenido">
+    <!-- ===== Portada ===== -->
+    <section id="inicio" class="portada">
+      <div class="container">
+        <div class="row align-items-center g-4">
+          <div class="col-md-7">
+            <h1>La comida que sobra en Huancayo puede <span>alimentar a un comedor</span></h1>
+            <p class="lead mt-3">Panaderías, mercados, bodegas y vecinos publican alimentos en buen estado que están por vencer.
+              Los comedores populares y ollas comunes los reservan y los recogen. Sin intermediarios y sin costo.</p>
+            <div class="d-flex flex-wrap gap-2 mt-4 justify-content-center justify-content-md-start">
+              <a href="ingresar.html?registro=donante" class="btn btn-primary btn-lg btn-tactil"><i class="bi bi-gift"></i> Quiero donar</a>
+              <a href="ingresar.html?registro=comedor" class="btn btn-outline-primary btn-lg btn-tactil"><i class="bi bi-house-heart"></i> Soy un comedor</a>
+            </div>
+          </div>
+          <div class="col-md-5 text-center">
+            <img src="img/logo.svg" alt="Logo de Comparte Huancayo: un plato con un corazón" class="portada-logo">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Impacto ===== -->
+    <section id="impacto" class="seccion">
+      <div class="container">
+        <h2 class="titulo-seccion">Nuestro impacto</h2>
+        <p class="subtitulo">Datos calculados en tiempo real con las donaciones ya entregadas.</p>
+        <div class="row g-3" v-if="impacto">
+          <div class="col-6 col-lg-3"><div class="metrica"><i class="bi bi-basket" aria-hidden="true"></i><span class="numero">{{ numero(impacto.kg) }} kg</span><small>de alimentos rescatados</small></div></div>
+          <div class="col-6 col-lg-3"><div class="metrica"><i class="bi bi-egg-fried" aria-hidden="true"></i><span class="numero">{{ numero(impacto.raciones) }}</span><small>raciones aproximadas</small></div></div>
+          <div class="col-6 col-lg-3"><div class="metrica"><i class="bi bi-house-heart" aria-hidden="true"></i><span class="numero">{{ impacto.comedores }}</span><small>comedores verificados ({{ numero(impacto.beneficiarios) }} personas)</small></div></div>
+          <div class="col-6 col-lg-3"><div class="metrica"><i class="bi bi-tree" aria-hidden="true"></i><span class="numero">{{ numero(impacto.co2) }} kg</span><small>de CO₂e evitados</small></div></div>
+        </div>
+        <p class="small texto-suave mt-3" v-if="impacto">
+          <i class="bi bi-info-circle"></i> Cómo calculamos: 1 ración ≈ {{ impacto.supuestos.kgPorRacion * 1000 }} g de alimento (supuesto del proyecto);
+          cada kg de alimento que no se desperdicia evita ≈ {{ impacto.supuestos.co2PorKg }} kg de CO₂ equivalente (FAO, 2013).
+        </p>
+      </div>
+    </section>
+
+    <!-- ===== Donaciones disponibles ===== -->
+    <section id="donaciones" class="seccion seccion-alterna">
+      <div class="container">
+        <h2 class="titulo-seccion">Alimentos disponibles</h2>
+        <p class="subtitulo">Ordenados por fecha de vencimiento: primero lo más urgente. Los comedores verificados pueden reservarlos.</p>
+
+        <div class="row g-2 mb-4" role="search">
+          <div class="col-md-5">
+            <label for="buscar" class="visually-hidden">Buscar alimento</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+              <input id="buscar" type="search" class="form-control" placeholder="Buscar: pan, papa, leche..." v-model="filtros.q">
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="f-categoria" class="visually-hidden">Categoría</label>
+            <select id="f-categoria" class="form-select" v-model="filtros.categoria">
+              <option value="">Todas las categorías</option>
+              <option v-for="c in catalogos.categorias" :key="c" :value="c">{{ c }}</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="f-distrito" class="visually-hidden">Distrito</label>
+            <select id="f-distrito" class="form-select" v-model="filtros.distrito">
+              <option value="">Todos los distritos</option>
+              <option v-for="d in catalogos.distritos" :key="d" :value="d">{{ d }}</option>
+            </select>
+          </div>
+          <div class="col-md-1 d-grid">
+            <button class="btn btn-outline-secondary" type="button" @click="limpiarFiltros" title="Limpiar filtros"><i class="bi bi-x-lg"></i><span class="visually-hidden">Limpiar filtros</span></button>
+          </div>
+        </div>
+
+        <div v-if="cargando" class="text-center py-5" role="status"><div class="spinner-border"></div><p class="mt-2">Cargando alimentos...</p></div>
+        <div v-else-if="error" class="alert alert-danger">{{ error }}</div>
+        <div v-else-if="donaciones.length === 0" class="text-center py-5 texto-suave">
+          <i class="bi bi-basket fs-1"></i><p>No hay alimentos con esos filtros por ahora.</p>
+        </div>
+        <div v-else class="row g-3">
+          <div class="col-sm-6 col-lg-4" v-for="d in donaciones" :key="d._id">
+            <article class="tarjeta">
+              <div class="tarjeta-cuerpo">
+                <div class="d-flex gap-3 align-items-start">
+                  <span class="icono-categoria"><i class="bi" :class="iconoCategoria(d.categoria)" aria-hidden="true"></i></span>
+                  <div>
+                    <h3 class="h6 fw-bold mb-1">{{ d.titulo }}</h3>
+                    <div class="small texto-suave">{{ d.categoria }} · {{ numero(d.cantidad) }} {{ d.unidad }}</div>
+                  </div>
+                </div>
+                <p class="small mt-2 mb-2" v-if="d.descripcion">{{ d.descripcion }}</p>
+                <span class="vence" :class="vencimiento(d.fechaVencimiento).clase">{{ vencimiento(d.fechaVencimiento).texto }}</span>
+                <ul class="list-unstyled small mt-2 mb-0">
+                  <li><i class="bi bi-geo-alt"></i> {{ d.distrito }}</li>
+                  <li><i class="bi bi-clock"></i> {{ d.horarioRecojo }}</li>
+                  <li><i class="bi bi-shop"></i> {{ d.donante.nombre }}</li>
+                </ul>
+              </div>
+              <div class="tarjeta-pie d-grid">
+                <button v-if="usuario && usuario.rol === 'comedor'" class="btn btn-primary btn-tactil" type="button" @click="reservar(d)" :disabled="reservando === d._id">
+                  <span v-if="reservando === d._id" class="spinner-border spinner-border-sm"></span>
+                  <i v-else class="bi bi-hand-thumbs-up"></i> Reservar para mi comedor
+                </button>
+                <a v-else-if="!usuario" class="btn btn-outline-primary btn-tactil" href="ingresar.html?registro=comedor">Ingresa como comedor para reservar</a>
+                <span v-else class="small texto-suave text-center">Solo los comedores pueden reservar</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Necesidades ===== -->
+    <section id="necesidades" class="seccion">
+      <div class="container">
+        <h2 class="titulo-seccion">Lo que necesitan los comedores</h2>
+        <p class="subtitulo">Si tienes alguno de estos alimentos, publícalo: llegará a quien más lo necesita.</p>
+        <div class="row g-3" v-if="necesidades.length">
+          <div class="col-md-6" v-for="n in necesidades" :key="n._id">
+            <div class="tarjeta p-3" :class="'urgencia-' + n.urgencia">
+              <div class="d-flex justify-content-between flex-wrap gap-2">
+                <strong><i class="bi" :class="iconoCategoria(n.categoria)"></i> {{ n.categoria }}</strong>
+                <span class="badge" :class="{ 'text-bg-danger': n.urgencia === 'alta', 'text-bg-warning': n.urgencia === 'media', 'text-bg-success': n.urgencia === 'baja' }">Urgencia {{ n.urgencia }}</span>
+              </div>
+              <p class="mb-1 mt-2">{{ n.descripcion }}</p>
+              <small class="texto-suave"><i class="bi bi-house-heart"></i> {{ n.comedor.nombre }} · {{ n.comedor.distrito }} · atiende a {{ n.comedor.beneficiarios }} personas</small>
+            </div>
+          </div>
+        </div>
+        <p v-else class="texto-suave">Por ahora no hay necesidades publicadas.</p>
+      </div>
+    </section>
+
+    <!-- ===== Cómo funciona ===== -->
+    <section id="como-funciona" class="seccion seccion-alterna">
+      <div class="container">
+        <h2 class="titulo-seccion text-center">¿Cómo funciona?</h2>
+        <p class="subtitulo text-center">Tres pasos, desde el celular.</p>
+        <div class="row">
+          <div class="col-md-4 paso"><span class="circulo"><i class="bi bi-camera"></i></span><h3 class="h5 fw-bold">1. El donante publica</h3><p>Indica qué alimento tiene, cuánto, cuándo vence y dónde recogerlo.</p></div>
+          <div class="col-md-4 paso"><span class="circulo"><i class="bi bi-hand-index-thumb"></i></span><h3 class="h5 fw-bold">2. El comedor reserva</h3><p>Un comedor verificado lo reserva y recibe la dirección y el teléfono para coordinar.</p></div>
+          <div class="col-md-4 paso"><span class="circulo"><i class="bi bi-check2-circle"></i></span><h3 class="h5 fw-bold">3. Se recoge y se confirma</h3><p>Al confirmar la entrega, el alimento se suma al impacto de la comunidad.</p></div>
+        </div>
+        <div class="alert alert-warning mt-3 mb-0">
+          <i class="bi bi-shield-check"></i> <strong>Seguridad alimentaria:</strong> solo se aceptan alimentos en buen estado y dentro de su fecha.
+          No dones alimentos abiertos, mal conservados o con la cadena de frío rota. El comedor revisa el alimento al recogerlo.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Comedores ===== -->
+    <section class="seccion">
+      <div class="container">
+        <h2 class="titulo-seccion">Comedores verificados</h2>
+        <p class="subtitulo">Cada comedor fue revisado por la coordinación antes de poder reservar.</p>
+        <div class="row g-2">
+          <div class="col-sm-6 col-lg-4" v-for="c in comedores" :key="c._id">
+            <div class="tarjeta p-3 flex-row gap-3 align-items-center">
+              <span class="icono-categoria"><i class="bi bi-house-heart"></i></span>
+              <div><strong>{{ c.organizacion }}</strong><br><small class="texto-suave">{{ c.distrito }} · {{ c.beneficiarios }} personas</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Contacto ===== -->
+    <section id="contacto" class="seccion seccion-alterna">
+      <div class="container">
+        <div class="row g-4">
+          <div class="col-md-5">
+            <h2 class="titulo-seccion">¿Tienes dudas?</h2>
+            <p class="texto-suave">¿Tienes un negocio y quieres donar con frecuencia? ¿Coordinas un comedor y necesitas ayuda para registrarte?
+              Escríbenos y te ayudamos paso a paso.</p>
+            <p><i class="bi bi-geo-alt"></i> Huancayo, Junín – Perú</p>
+          </div>
+          <div class="col-md-7">
+            <form class="caja-formulario" @submit.prevent="enviarMensaje" novalidate>
+              <div class="mb-3">
+                <label class="form-label" for="c-nombre">Nombre</label>
+                <input id="c-nombre" class="form-control" :class="{ 'is-invalid': erroresContacto.nombre }" v-model="contacto.nombre" autocomplete="name">
+                <div class="invalid-feedback">{{ erroresContacto.nombre }}</div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="c-correo">Correo</label>
+                <input id="c-correo" type="email" class="form-control" :class="{ 'is-invalid': erroresContacto.correo }" v-model="contacto.correo" autocomplete="email">
+                <div class="invalid-feedback">{{ erroresContacto.correo }}</div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="c-mensaje">Mensaje</label>
+                <textarea id="c-mensaje" rows="4" class="form-control" :class="{ 'is-invalid': erroresContacto.mensaje }" v-model="contacto.mensaje"></textarea>
+                <div class="invalid-feedback">{{ erroresContacto.mensaje }}</div>
+              </div>
+              <button class="btn btn-primary btn-tactil" :disabled="enviando"><i class="bi bi-send"></i> Enviar mensaje</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Pie ===== -->
+  <footer>
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-5">
+          <h3>Comparte Huancayo</h3>
+          <p class="small">Proyecto académico de Programación Web – Universidad Continental. Busca reducir el desperdicio de alimentos
+            y apoyar a los comedores populares de la provincia de Huancayo.</p>
+        </div>
+        <div class="col-md-4">
+          <h3>Información</h3>
+          <ul class="list-unstyled small">
+            <li><a href="privacidad.html">Términos y política de privacidad</a></li>
+            <li><a href="creditos.html">Créditos y licencias</a></li>
+          </ul>
+        </div>
+        <div class="col-md-3">
+          <h3>Código</h3>
+          <p class="small">Software libre bajo licencia MIT.</p>
+        </div>
+      </div>
+      <hr class="border-secondary">
+      <p class="small mb-0">© 2026 Wilber Quichua Puelles · Los datos mostrados en esta demostración son ficticios.</p>
+    </div>
+  </footer>
+
+  <div v-if="aviso.visible" class="aviso" :class="'aviso-' + aviso.tipo" role="status" aria-live="polite">{{ aviso.texto }}</div>
+</div>
+
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="/vendor/vue/vue.global.prod.js"></script>
+<script type="module" src="js/inicio.js"></script>
+</body>
+</html>

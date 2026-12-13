@@ -14,7 +14,7 @@
  */
 import { obtenerDb } from "../config/db.js";
 import { DISTRITOS, CATEGORIAS, UNIDADES } from "../config/config.js";
-import { aObjectId, texto, verificar, crearError, generarPalabras, normalizar, escaparRegex, limite } from "../utils/util.js";
+import { aObjectId, texto, verificar, crearError, generarPalabras, normalizar, escaparRegex, limite, hoyLima } from "../utils/util.js";
 
 export const ESTADOS = ["disponible", "reservada", "entregada", "cancelada", "vencida"];
 const coleccion = () => obtenerDb().collection("donaciones");
@@ -28,11 +28,17 @@ const PROYECCION_PUBLICA = {
   distrito: 1, horarioRecojo: 1, descripcion: 1, estado: 1, "donante.nombre": 1, creado: 1
 };
 
-/** Fecha de hoy a las 00:00, para comparar vencimientos por día. */
-function inicioDelDia(fecha = new Date()) {
-  const d = new Date(fecha);
-  d.setHours(0, 0, 0, 0);
-  return d;
+/** Hoy en Perú a las 00:00 UTC, para comparar vencimientos por día (ver hoyLima). */
+const inicioDelDia = () => hoyLima();
+
+/**
+ * Convierte lo que envía el formulario ("2026-12-12" o una fecha ISO) a ese día a las 00:00 UTC.
+ * @param {*} valor
+ * @returns {Date} Puede ser una fecha no válida (NaN) si el valor no es una fecha.
+ */
+function aDia(valor) {
+  const d = new Date(typeof valor === "string" ? valor.slice(0, 10) : NaN);
+  return Number.isNaN(d.getTime()) ? d : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
 /**
@@ -52,7 +58,7 @@ export function validar(datos) {
     descripcion: texto(datos.descripcion, 500)
   };
   const cantidad = Number(datos.cantidad);
-  const vence = new Date(datos.fechaVencimiento);
+  const vence = aDia(datos.fechaVencimiento);
 
   if (donacion.titulo.length < 3) errores.titulo = "Describe el alimento en pocas palabras (mínimo 3 letras).";
   if (!CATEGORIAS.includes(donacion.categoria)) errores.categoria = "Elige una categoría.";

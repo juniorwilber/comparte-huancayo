@@ -95,6 +95,20 @@ export function limite(valor, porDefecto = 20, maximo = 100) {
   return Math.min(Math.max(Math.trunc(Number(valor)) || porDefecto, 1), maximo);
 }
 
+const formatoDiaLima = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" });
+
+/**
+ * Día de hoy en Perú (zona America/Lima) como fecha a las 00:00 UTC.
+ * Las fechas de vencimiento se guardan así ("2026-12-12" -> 2026-12-12T00:00Z), de modo que
+ * la comparación por día funciona igual aunque el servidor esté en otra zona horaria.
+ * @param {number} [sumarDias=0]
+ * @returns {Date}
+ */
+export function hoyLima(sumarDias = 0) {
+  const hoy = new Date(formatoDiaLima.format(new Date()));
+  return new Date(hoy.getTime() + sumarDias * 24 * 60 * 60 * 1000);
+}
+
 /** Expresión regular simple para validar correos. */
 export const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

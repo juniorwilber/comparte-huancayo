@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Comparte Huancayo">
+  <!-- Logo original de Comparte Huancayo: un plato con un corazón y una hoja (alimento compartido) -->
+  <circle cx="32" cy="32" r="31" fill="#fff7ed"/>
+  <path d="M8 34h48c0 13-10.7 22-24 22S8 47 8 34z" fill="#c2410c"/>
+  <rect x="6" y="31" width="52" height="5" rx="2.5" fill="#9a3412"/>
+  <path d="M32 27c-1.4-2.6-4-4.6-7-4.6-3.6 0-6.3 2.8-6.3 6.2 0 .8.1 1.6.4 2.4h25.8c.3-.8.4-1.6.4-2.4 0-3.4-2.7-6.2-6.3-6.2-3 0-5.6 2-7 4.6z" fill="#dc2626"/>
+  <path d="M36 9c8 0 12 5 12 11-7 1-12-3-12-11z" fill="#15803d"/>
+  <path d="M36 9c3 4 6 8 12 11" stroke="#14532d" stroke-width="1.5" fill="none"/>
+</svg>

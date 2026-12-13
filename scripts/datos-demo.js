@@ -4,7 +4,7 @@
  * @module scripts/datos-demo
  */
 import * as Usuario from "../src/models/usuarioModel.js";
-import { generarPalabras } from "../src/utils/util.js";
+import { generarPalabras, hoyLima } from "../src/utils/util.js";
 import { UNIDADES } from "../src/config/config.js";
 
 /** Contraseña de todas las cuentas de demostración (también figura en el README). */
@@ -12,6 +12,8 @@ export const PASSWORD_DEMO = "comparte2026";
 
 const DIA = 24 * 60 * 60 * 1000;
 const enDias = (n) => new Date(Date.now() + n * DIA);
+// Las fechas de vencimiento se guardan como día a las 00:00 UTC (igual que el modelo)
+const diaVence = (n) => hoyLima(n);
 
 /**
  * Borra las colecciones y carga los datos de demostración.
@@ -74,14 +76,14 @@ export async function sembrar(db) {
 
   const lista = [
     // Disponibles
-    donacion(panaderia, { titulo: "Pan francés del día", categoria: "Panadería", cantidad: 120, unidad: "unidades", vence: enDias(1), descripcion: "Pan que no se vendió hoy, en buen estado. Traer bolsas." }),
-    donacion(mercado, { titulo: "Plátanos de seda maduros", categoria: "Frutas y verduras", cantidad: 25, unidad: "kg", vence: enDias(2), descripcion: "Maduros, ideales para mazamorra o queque." }),
-    donacion(mercado, { titulo: "Tomates y zanahorias", categoria: "Frutas y verduras", cantidad: 18, unidad: "kg", vence: enDias(3) }),
-    donacion(minimarket, { titulo: "Yogur bebible 1 L", categoria: "Lácteos", cantidad: 24, unidad: "litros", vence: enDias(4), descripcion: "Fecha de vencimiento cercana, mantener refrigerado." }),
-    donacion(minimarket, { titulo: "Arroz y fideos (empaque dañado)", categoria: "Abarrotes", cantidad: 15, unidad: "kg", vence: enDias(60), descripcion: "Empaque externo roto, producto sellado por dentro." }),
-    donacion(vecina, { titulo: "Papa amarilla", categoria: "Frutas y verduras", cantidad: 30, unidad: "kg", vence: enDias(10), horario: "Domingo en la mañana" }),
+    donacion(panaderia, { titulo: "Pan francés del día", categoria: "Panadería", cantidad: 120, unidad: "unidades", vence: diaVence(1), descripcion: "Pan que no se vendió hoy, en buen estado. Traer bolsas." }),
+    donacion(mercado, { titulo: "Plátanos de seda maduros", categoria: "Frutas y verduras", cantidad: 25, unidad: "kg", vence: diaVence(2), descripcion: "Maduros, ideales para mazamorra o queque." }),
+    donacion(mercado, { titulo: "Tomates y zanahorias", categoria: "Frutas y verduras", cantidad: 18, unidad: "kg", vence: diaVence(3) }),
+    donacion(minimarket, { titulo: "Yogur bebible 1 L", categoria: "Lácteos", cantidad: 24, unidad: "litros", vence: diaVence(4), descripcion: "Fecha de vencimiento cercana, mantener refrigerado." }),
+    donacion(minimarket, { titulo: "Arroz y fideos (empaque dañado)", categoria: "Abarrotes", cantidad: 15, unidad: "kg", vence: diaVence(60), descripcion: "Empaque externo roto, producto sellado por dentro." }),
+    donacion(vecina, { titulo: "Papa amarilla", categoria: "Frutas y verduras", cantidad: 30, unidad: "kg", vence: diaVence(10), horario: "Domingo en la mañana" }),
     // Reservada
-    donacion(panaderia, { titulo: "Bizcochos y tortas del día", categoria: "Panadería", cantidad: 40, unidad: "unidades", vence: enDias(1) },
+    donacion(panaderia, { titulo: "Bizcochos y tortas del día", categoria: "Panadería", cantidad: 40, unidad: "unidades", vence: diaVence(1) },
       { estado: "reservada", comedor: datosComedor(esperanza), reservadaEn: new Date() })
   ];
 
@@ -100,13 +102,13 @@ export async function sembrar(db) {
   ];
   for (const [donante, comedor, titulo, categoria, cantidad, unidad, haceDias] of historicas) {
     const fecha = enDias(-haceDias);
-    lista.push(donacion(donante, { titulo, categoria, cantidad, unidad, vence: enDias(-haceDias + 2) }, {
+    lista.push(donacion(donante, { titulo, categoria, cantidad, unidad, vence: diaVence(-haceDias + 2) }, {
       estado: "entregada", comedor: datosComedor(comedor), creado: fecha, reservadaEn: fecha, entregadaEn: enDias(-haceDias + 1)
     }));
   }
   // Una vencida y una cancelada, para mostrar todos los estados
-  lista.push(donacion(vecina, { titulo: "Lechuga y espinaca", categoria: "Frutas y verduras", cantidad: 5, unidad: "kg", vence: enDias(-2) }, { estado: "vencida", creado: enDias(-5) }));
-  lista.push(donacion(minimarket, { titulo: "Galletas surtidas", categoria: "Abarrotes", cantidad: 6, unidad: "kg", vence: enDias(20) }, { estado: "cancelada", creado: enDias(-8) }));
+  lista.push(donacion(vecina, { titulo: "Lechuga y espinaca", categoria: "Frutas y verduras", cantidad: 5, unidad: "kg", vence: diaVence(-2) }, { estado: "vencida", creado: enDias(-5) }));
+  lista.push(donacion(minimarket, { titulo: "Galletas surtidas", categoria: "Abarrotes", cantidad: 6, unidad: "kg", vence: diaVence(20) }, { estado: "cancelada", creado: enDias(-8) }));
   await db.collection("donaciones").insertMany(lista);
 
   // ---- Necesidades ----

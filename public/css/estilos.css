@@ -1,0 +1,139 @@
+/* ==========================================================
+   Comparte Huancayo - estilos propios (sobre Bootstrap 5)
+   Colores cálidos (comida, cercanía) con contraste AA (WCAG 2.1)
+   ========================================================== */
+:root {
+  --naranja: #c2410c;
+  --naranja-oscuro: #9a3412;
+  --naranja-claro: #fff7ed;
+  --verde: #15803d;
+  --verde-claro: #f0fdf4;
+  --tinta: #1c1917;
+  --gris: #57534e;
+  --borde: #e7e5e4;
+  --sombra: 0 4px 14px rgba(28, 25, 23, 0.08);
+  --bs-primary: var(--naranja);
+  --bs-link-color: var(--naranja-oscuro);
+}
+
+[v-cloak] { display: none; }
+
+html { scroll-behavior: smooth; font-size: 17px; }
+body { color: var(--tinta); background: #fafaf9; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
+
+/* ---------- Accesibilidad: preferencias del usuario ---------- */
+html.letra-grande { font-size: 21px; }
+html.alto-contraste body { background: #fff; color: #000; }
+html.alto-contraste .tarjeta, html.alto-contraste .card { border: 2px solid #000 !important; }
+html.alto-contraste .text-muted, html.alto-contraste .texto-suave { color: #000 !important; }
+html.alto-contraste .btn-primary { background: #000; border-color: #000; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+
+/* Enlace "Saltar al contenido" para usuarios de teclado y lectores de pantalla */
+.saltar {
+  position: absolute; left: -999px; top: 0; z-index: 2000;
+  background: #000; color: #fff; padding: .5rem 1rem;
+}
+.saltar:focus { left: 0; }
+
+/* Foco visible y grueso para navegar con teclado */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #2563eb; outline-offset: 2px;
+}
+
+/* ---------- Botones ---------- */
+.btn { border-radius: .6rem; font-weight: 600; }
+.btn-primary { background: var(--naranja); border-color: var(--naranja); }
+.btn-primary:hover, .btn-primary:focus { background: var(--naranja-oscuro); border-color: var(--naranja-oscuro); }
+.btn-outline-primary { color: var(--naranja-oscuro); border-color: var(--naranja); }
+.btn-outline-primary:hover { background: var(--naranja); border-color: var(--naranja); color: #fff; }
+.btn-success { background: var(--verde); border-color: var(--verde); }
+/* Botones grandes, fáciles de tocar en el celular (mínimo 44 px) */
+.btn-tactil { min-height: 44px; padding-left: 1rem; padding-right: 1rem; }
+
+/* ---------- Barra de navegación ---------- */
+.navbar { background: #fff; box-shadow: var(--sombra); }
+.navbar-brand { font-weight: 800; color: var(--naranja-oscuro) !important; display: flex; align-items: center; gap: .5rem; }
+.navbar-brand img { width: 40px; height: 40px; }
+.nav-link { font-weight: 600; color: var(--tinta); }
+.nav-link:hover { color: var(--naranja); }
+.btn-accesible { border: 1px solid var(--borde); background: #fff; font-weight: 700; min-width: 44px; min-height: 40px; }
+
+/* ---------- Portada ---------- */
+.portada { background: linear-gradient(135deg, var(--naranja-claro), #ffedd5 60%, var(--verde-claro)); padding: 6rem 0 3.5rem; }
+.portada h1 { font-weight: 800; font-size: clamp(1.9rem, 4.5vw, 3rem); line-height: 1.15; }
+.portada h1 span { color: var(--naranja); }
+.portada .lead { color: var(--gris); }
+.portada-logo { width: min(260px, 70%); filter: drop-shadow(0 10px 20px rgba(154, 52, 18, .2)); }
+
+/* ---------- Secciones ---------- */
+.seccion { padding: 3.5rem 0; }
+.seccion-alterna { background: #fff; }
+.titulo-seccion { font-weight: 800; margin-bottom: .3rem; }
+.subtitulo { color: var(--gris); margin-bottom: 1.8rem; }
+.texto-suave { color: var(--gris); }
+
+/* ---------- Métricas de impacto ---------- */
+.metrica { background: #fff; border-radius: 1rem; padding: 1.2rem; text-align: center; box-shadow: var(--sombra); height: 100%; }
+.metrica i { font-size: 1.8rem; color: var(--naranja); }
+.metrica .numero { font-size: 2rem; font-weight: 800; display: block; color: var(--tinta); }
+.metrica small { color: var(--gris); }
+
+/* ---------- Tarjetas de donación ---------- */
+.tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 1rem; box-shadow: var(--sombra); height: 100%; display: flex; flex-direction: column; }
+.tarjeta-cuerpo { padding: 1.1rem; flex: 1; }
+.tarjeta-pie { padding: .8rem 1.1rem; border-top: 1px solid var(--borde); }
+.icono-categoria { width: 46px; height: 46px; border-radius: .8rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; background: var(--naranja-claro); color: var(--naranja); flex-shrink: 0; }
+.vence { font-weight: 700; font-size: .85rem; padding: .2rem .6rem; border-radius: 1rem; display: inline-block; }
+.vence-urgente { background: #fee2e2; color: #991b1b; }
+.vence-pronto { background: #fef3c7; color: #92400e; }
+.vence-normal { background: var(--verde-claro); color: #166534; }
+
+/* Estados de una donación */
+.estado { font-size: .8rem; font-weight: 700; padding: .25rem .6rem; border-radius: 1rem; text-transform: capitalize; }
+.estado-disponible { background: var(--verde-claro); color: #166534; }
+.estado-reservada { background: #dbeafe; color: #1e40af; }
+.estado-entregada { background: #ede9fe; color: #5b21b6; }
+.estado-cancelada, .estado-vencida { background: #f5f5f4; color: #44403c; }
+
+.urgencia-alta { border-left: 5px solid #dc2626; }
+.urgencia-media { border-left: 5px solid #f59e0b; }
+.urgencia-baja { border-left: 5px solid #16a34a; }
+
+/* ---------- Pasos "cómo funciona" ---------- */
+.paso { text-align: center; padding: 1rem; }
+.paso .circulo { width: 70px; height: 70px; border-radius: 50%; background: var(--naranja); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: .8rem; }
+
+/* ---------- Formularios ---------- */
+.form-control, .form-select { min-height: 44px; border-radius: .6rem; }
+.form-label { font-weight: 600; }
+.caja-formulario { background: #fff; border-radius: 1rem; padding: 1.6rem; box-shadow: var(--sombra); }
+
+/* ---------- Panel ---------- */
+.panel-cabecera { background: linear-gradient(135deg, var(--naranja), var(--naranja-oscuro)); color: #fff; padding: 5.5rem 0 2rem; }
+.panel-cabecera .badge { font-size: .85rem; }
+.nav-pills .nav-link { color: var(--tinta); border-radius: .6rem; }
+.nav-pills .nav-link.active { background: var(--naranja); color: #fff; }
+.tabla-responsive { overflow-x: auto; }
+.barra { height: 14px; border-radius: 7px; background: var(--naranja); min-width: 4px; }
+
+/* ---------- Aviso flotante ---------- */
+.aviso { position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%); z-index: 1100; max-width: 92%; padding: .9rem 1.3rem; border-radius: .8rem; color: #fff; font-weight: 600; box-shadow: var(--sombra); }
+.aviso-ok { background: var(--verde); }
+.aviso-error { background: #b91c1c; }
+
+/* ---------- Pie de página ---------- */
+footer { background: var(--tinta); color: #d6d3d1; padding: 2.5rem 0 1.5rem; }
+footer a { color: #fdba74; }
+footer h3 { color: #fff; font-size: 1.05rem; font-weight: 700; }
+
+/* ---------- Pantallas pequeñas ---------- */
+@media (max-width: 767px) {
+  .portada { padding-top: 5rem; text-align: center; }
+  .seccion { padding: 2.5rem 0; }
+  .metrica .numero { font-size: 1.6rem; }
+  .panel-cabecera { padding-top: 5rem; }
+}
