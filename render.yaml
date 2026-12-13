@@ -5,7 +5,7 @@ services:
     name: comparte-huancayo
     runtime: node
     plan: free
-    region: oregon
+    region: virginia
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /
