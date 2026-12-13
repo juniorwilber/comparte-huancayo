@@ -51,6 +51,14 @@ export async function yo(req, res) {
 }
 
 /**
+ * GET /api/auth/sesion — como /yo, pero sin error si no hay sesión (lo usan las páginas públicas).
+ * @type {import("express").RequestHandler}
+ */
+export function sesion(req, res) {
+  res.json({ usuario: req.usuario || null });
+}
+
+/**
  * PUT /api/auth/perfil — el usuario edita sus propios datos.
  * @type {import("express").RequestHandler}
  */

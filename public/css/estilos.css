@@ -137,3 +137,6 @@ footer h3 { color: #fff; font-size: 1.05rem; font-weight: 700; }
   .metrica .numero { font-size: 1.6rem; }
   .panel-cabecera { padding-top: 5rem; }
 }
+
+/* Páginas de texto (privacidad) */
+.contenido-angosto { max-width: 820px; }

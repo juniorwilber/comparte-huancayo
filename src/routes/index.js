@@ -11,7 +11,7 @@
  * @module routes/index
  */
 import { Router } from "express";
-import { autenticar, autorizar } from "../middlewares/auth.js";
+import { autenticar, autorizar, sesionOpcional } from "../middlewares/auth.js";
 import { limiteLogin, limiteRegistro, limiteContacto } from "../middlewares/seguridad.js";
 import * as auth from "../controllers/authController.js";
 import * as donaciones from "../controllers/donacionController.js";
@@ -27,6 +27,7 @@ rutas.post("/auth/registro", limiteRegistro, auth.registro);
 rutas.post("/auth/login", limiteLogin, auth.login);
 rutas.post("/auth/logout", auth.logout);
 rutas.get("/auth/yo", autenticar, auth.yo);
+rutas.get("/auth/sesion", sesionOpcional, auth.sesion);
 rutas.put("/auth/perfil", autenticar, auth.actualizarPerfil);
 rutas.put("/auth/password", autenticar, auth.cambiarPassword);
 

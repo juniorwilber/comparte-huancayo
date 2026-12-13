@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Mi panel | Comparte Huancayo</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<a href="#contenido" class="saltar">Saltar al contenido</a>
+<div id="app" v-cloak>
+  <nav class="navbar fixed-top" aria-label="Menú">
+    <div class="container">
+      <a class="navbar-brand" href="index.html"><img src="img/logo.svg" alt="">Comparte Huancayo</a>
+      <div class="d-flex gap-2 align-items-center">
+        <button class="btn btn-accesible" type="button" @click="alternarLetra" :aria-pressed="letraGrande" title="Letra más grande">A+</button>
+        <button class="btn btn-accesible" type="button" @click="alternarContraste" :aria-pressed="altoContraste" title="Alto contraste"><i class="bi bi-circle-half" aria-hidden="true"></i><span class="visually-hidden">Alto contraste</span></button>
+        <button class="btn btn-outline-secondary btn-tactil" type="button" @click="cerrarSesion"><i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline"> Salir</span></button>
+      </div>
+    </div>
+  </nav>
+
+  <div v-if="cargandoSesion" class="text-center py-5 mt-5" role="status"><div class="spinner-border"></div></div>
+
+  <template v-if="usuario">
+    <!-- ===== Cabecera con el impacto personal ===== -->
+    <header class="panel-cabecera">
+      <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+          <div>
+            <span class="badge bg-light text-dark">{{ nombreRol }}</span>
+            <h1 class="h3 fw-bold mt-2 mb-0">Hola, {{ usuario.nombre }}</h1>
+            <div v-if="usuario.organizacion">{{ usuario.organizacion }} · {{ usuario.distrito }}</div>
+          </div>
+          <div v-if="impacto" class="d-flex gap-4 text-center">
+            <div><div class="fs-3 fw-bold">{{ numero(impacto.kg) }} kg</div><small>{{ usuario.rol === 'comedor' ? 'recibidos' : 'donados' }}</small></div>
+            <div><div class="fs-3 fw-bold">{{ numero(impacto.raciones) }}</div><small>raciones</small></div>
+            <div><div class="fs-3 fw-bold">{{ impacto.entregas }}</div><small>entregas</small></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="contenido" class="container py-4">
+      <div v-if="usuario.rol === 'comedor' && !usuario.verificado" class="alert alert-warning">
+        <i class="bi bi-hourglass-split"></i> <strong>Tu comedor está en revisión.</strong>
+        La coordinación verificará tus datos (normalmente en 1 o 2 días). Mientras tanto puedes ver los alimentos, pero todavía no reservarlos.
+      </div>
+
+      <ul class="nav nav-pills flex-wrap gap-1 mb-4" role="tablist">
+        <li class="nav-item" v-for="p in pestanas" :key="p.id" role="presentation">
+          <button class="nav-link btn-tactil" :class="{ active: pestana === p.id }" type="button" role="tab" :aria-selected="pestana === p.id" @click="pestana = p.id">
+            <i class="bi" :class="p.icono"></i> {{ p.texto }}
+          </button>
+        </li>
+      </ul>
+
+      <!-- ================= DONANTE: mis donaciones ================= -->
+      <section v-if="pestana === 'donaciones'" aria-labelledby="t-donaciones">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h2 id="t-donaciones" class="h4 fw-bold mb-0">Mis donaciones</h2>
+          <button v-if="!formDonacion" class="btn btn-primary btn-tactil" type="button" @click="nuevaDonacion"><i class="bi bi-plus-lg"></i> Publicar alimento</button>
+        </div>
+
+        <form v-if="formDonacion" class="caja-formulario mb-4" @submit.prevent="guardarDonacion" novalidate>
+          <h3 class="h5 fw-bold">{{ editandoId ? 'Editar donación' : 'Publicar un alimento' }}</h3>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="d-titulo">¿Qué alimento es?</label>
+              <input id="d-titulo" class="form-control" :class="{ 'is-invalid': errores.titulo }" v-model="formDonacion.titulo" placeholder="Ej: Pan francés del día">
+              <div class="invalid-feedback">{{ errores.titulo }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="d-categoria">Categoría</label>
+              <select id="d-categoria" class="form-select" :class="{ 'is-invalid': errores.categoria }" v-model="formDonacion.categoria">
+                <option value="" disabled>Elige...</option>
+                <option v-for="c in catalogos.categorias" :key="c">{{ c }}</option>
+              </select>
+              <div class="invalid-feedback">{{ errores.categoria }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="d-cantidad">Cantidad</label>
+              <input id="d-cantidad" type="number" min="0" step="0.5" class="form-control" :class="{ 'is-invalid': errores.cantidad }" v-model.number="formDonacion.cantidad">
+              <div class="invalid-feedback">{{ errores.cantidad }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="d-unidad">Unidad</label>
+              <select id="d-unidad" class="form-select" v-model="formDonacion.unidad">
+                <option v-for="u in catalogos.unidades" :key="u">{{ u }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="d-vence">Fecha de vencimiento</label>
+              <input id="d-vence" type="date" :min="hoy" class="form-control" :class="{ 'is-invalid': errores.fechaVencimiento }" v-model="formDonacion.fechaVencimiento">
+              <div class="invalid-feedback">{{ errores.fechaVencimiento }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="d-distrito">Distrito</label>
+              <select id="d-distrito" class="form-select" :class="{ 'is-invalid': errores.distrito }" v-model="formDonacion.distrito">
+                <option v-for="d in catalogos.distritos" :key="d">{{ d }}</option>
+              </select>
+              <div class="invalid-feedback">{{ errores.distrito }}</div>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label" for="d-direccion">Dirección de recojo</label>
+              <input id="d-direccion" class="form-control" :class="{ 'is-invalid': errores.direccionRecojo }" v-model="formDonacion.direccionRecojo" aria-describedby="ayuda-direccion">
+              <div id="ayuda-direccion" class="form-text"><i class="bi bi-lock"></i> Solo la verá el comedor que reserve.</div>
+              <div class="invalid-feedback">{{ errores.direccionRecojo }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="d-horario">Horario de recojo</label>
+              <input id="d-horario" class="form-control" :class="{ 'is-invalid': errores.horarioRecojo }" v-model="formDonacion.horarioRecojo" placeholder="Ej: Hoy de 6 a 8 p. m.">
+              <div class="invalid-feedback">{{ errores.horarioRecojo }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="d-descripcion">Detalles (opcional)</label>
+              <input id="d-descripcion" class="form-control" v-model="formDonacion.descripcion" placeholder="Estado, empaque, si hay que traer bolsas...">
+            </div>
+          </div>
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" id="d-declara" :class="{ 'is-invalid': errores.declara }" v-model="formDonacion.declara">
+            <label class="form-check-label small" for="d-declara">Declaro que el alimento está en buen estado, bien conservado y dentro de su fecha de vencimiento.</label>
+            <div class="invalid-feedback">{{ errores.declara }}</div>
+          </div>
+          <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-primary btn-tactil" :disabled="ocupado"><i class="bi bi-check-lg"></i> {{ editandoId ? 'Guardar cambios' : 'Publicar' }}</button>
+            <button class="btn btn-outline-secondary btn-tactil" type="button" @click="formDonacion = null">Cancelar</button>
+          </div>
+        </form>
+
+        <p v-if="misDonaciones.length === 0 && !formDonacion" class="texto-suave">Todavía no publicaste donaciones. ¡Empieza con el botón «Publicar alimento»!</p>
+        <div class="row g-3">
+          <div class="col-md-6 col-xl-4" v-for="d in misDonaciones" :key="d._id">
+            <article class="tarjeta">
+              <div class="tarjeta-cuerpo">
+                <div class="d-flex justify-content-between gap-2">
+                  <h3 class="h6 fw-bold">{{ d.titulo }}</h3>
+                  <span class="estado" :class="'estado-' + d.estado">{{ d.estado }}</span>
+                </div>
+                <div class="small texto-suave">{{ d.categoria }} · {{ numero(d.cantidad) }} {{ d.unidad }} (≈ {{ d.kg }} kg)</div>
+                <div class="small mt-1">Vence: {{ fechaDia(d.fechaVencimiento) }} · Publicado: {{ fecha(d.creado) }}</div>
+                <div v-if="d.comedor" class="alert alert-info small p-2 mt-2 mb-0">
+                  <i class="bi bi-house-heart"></i> <strong>{{ d.comedor.nombre }}</strong><br>
+                  <a :href="'tel:' + d.comedor.telefono"><i class="bi bi-telephone"></i> {{ d.comedor.telefono }}</a> ·
+                  <a :href="enlaceWhatsapp(d.comedor.telefono, 'Hola, le escribo por la donación «' + d.titulo + '» de Comparte Huancayo')" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+                </div>
+              </div>
+              <div class="tarjeta-pie d-flex flex-wrap gap-2">
+                <button v-if="d.estado === 'disponible'" class="btn btn-sm btn-outline-primary" type="button" @click="editarDonacion(d)"><i class="bi bi-pencil"></i> Editar</button>
+                <button v-if="d.estado === 'reservada'" class="btn btn-sm btn-success" type="button" @click="confirmarEntrega(d)"><i class="bi bi-check2-circle"></i> Ya se entregó</button>
+                <button v-if="['disponible', 'reservada'].includes(d.estado)" class="btn btn-sm btn-outline-secondary" type="button" @click="cancelarDonacion(d)">Cancelar</button>
+                <button v-if="d.estado !== 'entregada'" class="btn btn-sm btn-outline-danger" type="button" @click="eliminarDonacion(d)" title="Eliminar"><i class="bi bi-trash"></i><span class="visually-hidden">Eliminar</span></button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Necesidades (donante) ================= -->
+      <section v-if="pestana === 'necesidades'">
+        <h2 class="h4 fw-bold">Lo que necesitan los comedores</h2>
+        <p class="texto-suave">Si tienes alguno de estos alimentos, publícalo en «Mis donaciones».</p>
+        <div class="row g-3">
+          <div class="col-md-6" v-for="n in necesidades" :key="n._id">
+            <div class="tarjeta p-3" :class="'urgencia-' + n.urgencia">
+              <strong><i class="bi" :class="iconoCategoria(n.categoria)"></i> {{ n.categoria }}</strong> · urgencia {{ n.urgencia }}
+              <p class="mb-1 mt-1">{{ n.descripcion }}</p>
+              <small class="texto-suave">{{ n.comedor.nombre }} · {{ n.comedor.distrito }} · {{ n.comedor.beneficiarios }} personas</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= COMEDOR: alimentos disponibles ================= -->
+      <section v-if="pestana === 'disponibles'">
+        <h2 class="h4 fw-bold">Alimentos disponibles</h2>
+        <div class="row g-2 mb-3">
+          <div class="col-md-5"><label class="visually-hidden" for="p-q">Buscar</label><input id="p-q" type="search" class="form-control" placeholder="Buscar alimento..." v-model.lazy="filtroDisponibles.q"></div>
+          <div class="col-6 col-md-3"><label class="visually-hidden" for="p-cat">Categoría</label>
+            <select id="p-cat" class="form-select" v-model="filtroDisponibles.categoria"><option value="">Todas las categorías</option><option v-for="c in catalogos.categorias" :key="c">{{ c }}</option></select></div>
+          <div class="col-6 col-md-4"><label class="visually-hidden" for="p-dis">Distrito</label>
+            <select id="p-dis" class="form-select" v-model="filtroDisponibles.distrito"><option value="">Todos los distritos</option><option v-for="d in catalogos.distritos" :key="d">{{ d }}</option></select></div>
+        </div>
+        <p v-if="disponibles.length === 0" class="texto-suave">No hay alimentos disponibles con esos filtros.</p>
+        <div class="row g-3">
+          <div class="col-md-6 col-xl-4" v-for="d in disponibles" :key="d._id">
+            <article class="tarjeta">
+              <div class="tarjeta-cuerpo">
+                <div class="d-flex gap-3">
+                  <span class="icono-categoria"><i class="bi" :class="iconoCategoria(d.categoria)"></i></span>
+                  <div><h3 class="h6 fw-bold mb-0">{{ d.titulo }}</h3><small class="texto-suave">{{ numero(d.cantidad) }} {{ d.unidad }} · {{ d.donante.nombre }}</small></div>
+                </div>
+                <span class="vence mt-2" :class="vencimiento(d.fechaVencimiento).clase">{{ vencimiento(d.fechaVencimiento).texto }}</span>
+                <div class="small mt-2"><i class="bi bi-geo-alt"></i> {{ d.distrito }} · <i class="bi bi-clock"></i> {{ d.horarioRecojo }}</div>
+                <p v-if="d.descripcion" class="small mb-0 mt-1">{{ d.descripcion }}</p>
+              </div>
+              <div class="tarjeta-pie d-grid">
+                <button class="btn btn-primary btn-tactil" type="button" :disabled="ocupado || !usuario.verificado" @click="reservar(d)"><i class="bi bi-hand-thumbs-up"></i> Reservar</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= COMEDOR: mis reservas ================= -->
+      <section v-if="pestana === 'reservas'">
+        <h2 class="h4 fw-bold">Mis reservas y recibidos</h2>
+        <p v-if="reservas.length === 0" class="texto-suave">Aún no reservaste alimentos.</p>
+        <div class="row g-3">
+          <div class="col-md-6 col-xl-4" v-for="d in reservas" :key="d._id">
+            <article class="tarjeta">
+              <div class="tarjeta-cuerpo">
+                <div class="d-flex justify-content-between gap-2"><h3 class="h6 fw-bold">{{ d.titulo }}</h3><span class="estado" :class="'estado-' + d.estado">{{ d.estado }}</span></div>
+                <div class="small texto-suave">{{ numero(d.cantidad) }} {{ d.unidad }} · vence {{ fechaDia(d.fechaVencimiento) }}</div>
+                <div v-if="d.estado === 'reservada'" class="alert alert-info small p-2 mt-2 mb-0">
+                  <strong>Recoger en:</strong> {{ d.direccionRecojo }}, {{ d.distrito }}<br>
+                  <strong>Horario:</strong> {{ d.horarioRecojo }}<br>
+                  <strong>Donante:</strong> {{ d.donante.nombre }} ·
+                  <a :href="'tel:' + d.donante.telefono"><i class="bi bi-telephone"></i> {{ d.donante.telefono }}</a> ·
+                  <a :href="enlaceWhatsapp(d.donante.telefono, 'Hola, soy de ' + usuario.organizacion + '. Reservamos «' + d.titulo + '» en Comparte Huancayo, ¿a qué hora podemos recogerlo?')" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+                </div>
+                <div v-else-if="d.estado === 'entregada'" class="small mt-2 text-success"><i class="bi bi-check2-circle"></i> Recibido el {{ fecha(d.entregadaEn) }}</div>
+              </div>
+              <div v-if="d.estado === 'reservada'" class="tarjeta-pie d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-success" type="button" @click="confirmarEntrega(d)" :disabled="ocupado"><i class="bi bi-check2-circle"></i> Ya lo recogimos</button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" @click="liberar(d)" :disabled="ocupado">No podremos recogerlo</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= COMEDOR: mis necesidades ================= -->
+      <section v-if="pestana === 'misNecesidades'">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h2 class="h4 fw-bold mb-0">Necesidades de mi comedor</h2>
+          <button v-if="!formNecesidad" class="btn btn-primary btn-tactil" type="button" @click="nuevaNecesidad" :disabled="!usuario.verificado"><i class="bi bi-plus-lg"></i> Nueva necesidad</button>
+        </div>
+        <form v-if="formNecesidad" class="caja-formulario mb-4" @submit.prevent="guardarNecesidad" novalidate>
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label" for="n-cat">Categoría</label>
+              <select id="n-cat" class="form-select" :class="{ 'is-invalid': errores.categoria }" v-model="formNecesidad.categoria"><option value="" disabled>Elige...</option><option v-for="c in catalogos.categorias" :key="c">{{ c }}</option></select>
+              <div class="invalid-feedback">{{ errores.categoria }}</div></div>
+            <div class="col-md-4"><label class="form-label" for="n-urg">Urgencia</label>
+              <select id="n-urg" class="form-select" v-model="formNecesidad.urgencia"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
+            <div class="col-md-4 d-flex align-items-end"><div class="form-check"><input id="n-act" class="form-check-input" type="checkbox" v-model="formNecesidad.activa"><label class="form-check-label" for="n-act">Visible para los donantes</label></div></div>
+            <div class="col-12"><label class="form-label" for="n-desc">¿Qué necesitan?</label>
+              <textarea id="n-desc" rows="2" class="form-control" :class="{ 'is-invalid': errores.descripcion }" v-model="formNecesidad.descripcion" placeholder="Ej: Leche para el desayuno de 40 niños"></textarea>
+              <div class="invalid-feedback">{{ errores.descripcion }}</div></div>
+          </div>
+          <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-primary btn-tactil" :disabled="ocupado">Guardar</button>
+            <button class="btn btn-outline-secondary btn-tactil" type="button" @click="formNecesidad = null">Cancelar</button>
+          </div>
+        </form>
+        <p v-if="misNecesidades.length === 0 && !formNecesidad" class="texto-suave">Publica lo que tu comedor necesita para que los donantes lo sepan.</p>
+        <div class="list-group">
+          <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2" v-for="n in misNecesidades" :key="n._id" :class="'urgencia-' + n.urgencia">
+            <div><strong>{{ n.categoria }}</strong> · urgencia {{ n.urgencia }} <span v-if="!n.activa" class="badge text-bg-secondary">cubierta</span><br><span>{{ n.descripcion }}</span></div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-success" type="button" @click="alternarNecesidad(n)">{{ n.activa ? 'Marcar cubierta' : 'Activar' }}</button>
+              <button class="btn btn-sm btn-outline-primary" type="button" @click="editarNecesidad(n)"><i class="bi bi-pencil"></i><span class="visually-hidden">Editar</span></button>
+              <button class="btn btn-sm btn-outline-danger" type="button" @click="eliminarNecesidad(n)"><i class="bi bi-trash"></i><span class="visually-hidden">Eliminar</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: resumen ================= -->
+      <section v-if="pestana === 'resumen' && detalle">
+        <h2 class="h4 fw-bold mb-3">Resumen de impacto</h2>
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md" v-for="e in detalle.porEstado" :key="e._id">
+            <div class="metrica"><span class="estado" :class="'estado-' + e._id">{{ e._id }}</span><span class="numero">{{ e.total }}</span><small>donaciones</small></div>
+          </div>
+        </div>
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="caja-formulario h-100">
+              <h3 class="h6 fw-bold">Kg entregados por distrito</h3>
+              <div v-for="x in detalle.porDistrito" :key="x._id" class="mb-2">
+                <div class="d-flex justify-content-between small"><span>{{ x._id }}</span><span>{{ numero(x.kg) }} kg · {{ x.entregas }} entregas</span></div>
+                <div class="barra" :style="{ width: porcentaje(x.kg, maxKgDistrito) }"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="caja-formulario h-100">
+              <h3 class="h6 fw-bold">Kg entregados por mes</h3>
+              <div v-for="x in detalle.porMes" :key="x._id" class="mb-2">
+                <div class="d-flex justify-content-between small"><span>{{ x._id }}</span><span>{{ numero(x.kg) }} kg</span></div>
+                <div class="barra" :style="{ width: porcentaje(x.kg, maxKgMes) }"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="caja-formulario h-100">
+              <h3 class="h6 fw-bold">Por tipo de alimento</h3>
+              <table class="table table-sm mb-0"><tbody><tr v-for="x in detalle.porCategoria" :key="x._id"><td>{{ x._id }}</td><td class="text-end">{{ numero(x.kg) }} kg</td></tr></tbody></table>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="caja-formulario h-100">
+              <h3 class="h6 fw-bold">Comedores que más recibieron</h3>
+              <table class="table table-sm mb-0"><tbody><tr v-for="x in detalle.topComedores" :key="x._id"><td>{{ x._id }}</td><td class="text-end">{{ numero(x.kg) }} kg ({{ x.entregas }})</td></tr></tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: usuarios ================= -->
+      <section v-if="pestana === 'usuarios'">
+        <h2 class="h4 fw-bold">Usuarios</h2>
+        <form class="row g-2 mb-3" @submit.prevent="buscarUsuarios">
+          <div class="col-md-4"><label class="visually-hidden" for="u-q">Buscar</label><input id="u-q" type="search" class="form-control" placeholder="Nombre, correo u organización" v-model="filtroUsuarios.q"></div>
+          <div class="col-6 col-md-3"><label class="visually-hidden" for="u-rol">Rol</label>
+            <select id="u-rol" class="form-select" v-model="filtroUsuarios.rol"><option value="">Todos los roles</option><option value="donante">Donantes</option><option value="comedor">Comedores</option><option value="admin">Administradores</option></select></div>
+          <div class="col-6 col-md-3 d-flex align-items-center"><div class="form-check"><input id="u-pend" class="form-check-input" type="checkbox" true-value="1" false-value="" v-model="filtroUsuarios.pendientes"><label class="form-check-label" for="u-pend">Solo comedores por verificar</label></div></div>
+          <div class="col-md-2 d-grid"><button class="btn btn-primary">Buscar</button></div>
+        </form>
+        <div class="tabla-responsive caja-formulario p-0">
+          <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Nombre</th><th>Rol</th><th>Contacto</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+            <tbody>
+              <tr v-for="u in usuarios" :key="u._id">
+                <td><strong>{{ u.nombre }}</strong><br><small class="texto-suave">{{ u.organizacion }} · {{ u.distrito }}<span v-if="u.rol === 'comedor'"> · {{ u.beneficiarios }} personas</span></small>
+                  <br v-if="u.direccion"><small v-if="u.direccion" class="texto-suave">{{ u.direccion }}</small></td>
+                <td class="text-capitalize">{{ u.rol }}</td>
+                <td class="small">{{ u.correo }}<br>{{ u.telefono }}</td>
+                <td>
+                  <span v-if="!u.activo" class="badge text-bg-secondary">Desactivado</span>
+                  <span v-else-if="!u.verificado" class="badge text-bg-warning">Por verificar</span>
+                  <span v-else class="badge text-bg-success">Activo</span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <button v-if="u.rol === 'comedor' && !u.verificado" class="btn btn-sm btn-success" type="button" @click="cambiarUsuario(u, { verificado: true }, 'Comedor verificado.')"><i class="bi bi-patch-check"></i> Verificar</button>
+                  <button v-if="u._id !== usuario._id" class="btn btn-sm btn-outline-secondary" type="button" @click="cambiarUsuario(u, { activo: !u.activo }, u.activo ? 'Cuenta desactivada.' : 'Cuenta activada.')">{{ u.activo ? 'Desactivar' : 'Activar' }}</button>
+                  <button v-if="u._id !== usuario._id" class="btn btn-sm btn-outline-danger" type="button" @click="eliminarUsuario(u)"><i class="bi bi-trash"></i><span class="visually-hidden">Eliminar</span></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: todas las donaciones ================= -->
+      <section v-if="pestana === 'todas'">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h2 class="h4 fw-bold mb-0">Todas las donaciones</h2>
+          <div><label class="visually-hidden" for="t-estado">Estado</label>
+            <select id="t-estado" class="form-select" v-model="filtroEstado"><option value="">Todos los estados</option><option v-for="e in ['disponible','reservada','entregada','cancelada','vencida']" :key="e" :value="e">{{ e }}</option></select></div>
+        </div>
+        <div class="tabla-responsive caja-formulario p-0">
+          <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Alimento</th><th>Donante</th><th>Comedor</th><th>Vence</th><th>Estado</th><th class="text-end">Moderar</th></tr></thead>
+            <tbody>
+              <tr v-for="d in todas" :key="d._id">
+                <td><strong>{{ d.titulo }}</strong><br><small class="texto-suave">{{ numero(d.cantidad) }} {{ d.unidad }} · {{ d.distrito }}</small></td>
+                <td class="small">{{ d.donante.nombre }}</td>
+                <td class="small">{{ d.comedor?.nombre || '—' }}</td>
+                <td class="small">{{ fechaDia(d.fechaVencimiento) }}</td>
+                <td><span class="estado" :class="'estado-' + d.estado">{{ d.estado }}</span></td>
+                <td class="text-end text-nowrap">
+                  <button v-if="['disponible','reservada'].includes(d.estado)" class="btn btn-sm btn-outline-secondary" type="button" @click="cancelarDonacion(d)">Cancelar</button>
+                  <button class="btn btn-sm btn-outline-danger" type="button" @click="eliminarDonacion(d)"><i class="bi bi-trash"></i><span class="visually-hidden">Eliminar</span></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: mensajes ================= -->
+      <section v-if="pestana === 'mensajes'">
+        <h2 class="h4 fw-bold">Mensajes de contacto</h2>
+        <p v-if="mensajes.length === 0" class="texto-suave">No hay mensajes.</p>
+        <div class="list-group">
+          <div class="list-group-item" v-for="m in mensajes" :key="m._id" :class="{ 'fw-semibold': !m.leido }">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+              <span>{{ m.nombre }} · <a :href="'mailto:' + m.correo">{{ m.correo }}</a></span>
+              <small class="texto-suave">{{ fechaHora(m.fecha) }}</small>
+            </div>
+            <p class="mb-2 mt-1 fw-normal">{{ m.mensaje }}</p>
+            <button v-if="!m.leido" class="btn btn-sm btn-outline-primary me-2" type="button" @click="marcarLeido(m)">Marcar leído</button>
+            <button class="btn btn-sm btn-outline-danger" type="button" @click="eliminarMensaje(m)">Eliminar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Perfil (todos) ================= -->
+      <section v-if="pestana === 'perfil'" class="row g-4">
+        <div class="col-lg-7">
+          <form class="caja-formulario" @submit.prevent="guardarPerfil" novalidate>
+            <h2 class="h5 fw-bold">Mis datos</h2>
+            <p class="small texto-suave">Correo: {{ usuario.correo }}</p>
+            <div class="row g-3">
+              <div class="col-12"><label class="form-label" for="pf-nombre">Nombre</label>
+                <input id="pf-nombre" class="form-control" :class="{ 'is-invalid': errores.nombre }" v-model="perfil.nombre"><div class="invalid-feedback">{{ errores.nombre }}</div></div>
+              <div class="col-12"><label class="form-label" for="pf-org">Organización / comedor</label>
+                <input id="pf-org" class="form-control" :class="{ 'is-invalid': errores.organizacion }" v-model="perfil.organizacion"><div class="invalid-feedback">{{ errores.organizacion }}</div></div>
+              <div class="col-md-6"><label class="form-label" for="pf-tel">Celular</label>
+                <input id="pf-tel" type="tel" maxlength="9" class="form-control" :class="{ 'is-invalid': errores.telefono }" v-model="perfil.telefono"><div class="invalid-feedback">{{ errores.telefono }}</div></div>
+              <div class="col-md-6"><label class="form-label" for="pf-dis">Distrito</label>
+                <select id="pf-dis" class="form-select" v-model="perfil.distrito"><option v-for="d in catalogos.distritos" :key="d">{{ d }}</option></select></div>
+              <div class="col-md-8"><label class="form-label" for="pf-dir">Dirección</label>
+                <input id="pf-dir" class="form-control" :class="{ 'is-invalid': errores.direccion }" v-model="perfil.direccion"><div class="invalid-feedback">{{ errores.direccion }}</div></div>
+              <div class="col-md-4" v-if="usuario.rol === 'comedor'"><label class="form-label" for="pf-ben">Personas que atiende</label>
+                <input id="pf-ben" type="number" min="1" class="form-control" :class="{ 'is-invalid': errores.beneficiarios }" v-model.number="perfil.beneficiarios"><div class="invalid-feedback">{{ errores.beneficiarios }}</div></div>
+            </div>
+            <button class="btn btn-primary btn-tactil mt-3" :disabled="ocupado">Guardar datos</button>
+          </form>
+        </div>
+        <div class="col-lg-5">
+          <form class="caja-formulario" @submit.prevent="cambiarPassword" novalidate>
+            <h2 class="h5 fw-bold">Cambiar contraseña</h2>
+            <div class="mb-3"><label class="form-label" for="pw-actual">Contraseña actual</label>
+              <input id="pw-actual" type="password" class="form-control" :class="{ 'is-invalid': errores.actual }" v-model="password.actual" autocomplete="current-password"><div class="invalid-feedback">{{ errores.actual }}</div></div>
+            <div class="mb-3"><label class="form-label" for="pw-nueva">Nueva contraseña</label>
+              <input id="pw-nueva" type="password" class="form-control" :class="{ 'is-invalid': errores.nueva }" v-model="password.nueva" autocomplete="new-password"><div class="invalid-feedback">{{ errores.nueva }}</div>
+              <div class="form-text">Mínimo 8 caracteres, con letras y números.</div></div>
+            <button class="btn btn-outline-primary btn-tactil" :disabled="ocupado">Cambiar contraseña</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </template>
+
+  <div v-if="aviso.visible" class="aviso" :class="'aviso-' + aviso.tipo" role="status" aria-live="polite">{{ aviso.texto }}</div>
+</div>
+
+<script src="/vendor/vue/vue.global.prod.js"></script>
+<script type="module" src="js/panel.js"></script>
+</body>
+</html>

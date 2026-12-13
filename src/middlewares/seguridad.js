@@ -6,7 +6,7 @@
  * @module middlewares/seguridad
  */
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { crearError } from "../utils/util.js";
 
 /**

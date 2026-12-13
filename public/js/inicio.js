@@ -95,7 +95,7 @@ createApp({
     this.cargarDonaciones();
     // Peticiones independientes en paralelo; si una falla, las demás se muestran igual
     const [sesion, catalogos, impacto, necesidades, comedores] = await Promise.allSettled([
-      api.get("/auth/yo"), api.get("/catalogos"), api.get("/impacto"), api.get("/necesidades"), api.get("/comedores")
+      api.get("/auth/sesion"), api.get("/catalogos"), api.get("/impacto"), api.get("/necesidades"), api.get("/comedores")
     ]);
     if (sesion.status === "fulfilled") this.usuario = sesion.value.usuario;
     if (catalogos.status === "fulfilled") this.catalogos = catalogos.value;

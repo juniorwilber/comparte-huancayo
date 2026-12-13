@@ -72,14 +72,12 @@ createApp({
   async mounted() {
     // Si ya hay sesión, va directo al panel
     try {
-      await api.get("/auth/yo");
-      location.replace("panel.html");
-      return;
-    } catch {
-      // sin sesión: se queda en esta página
-    }
-    try {
-      this.distritos = (await api.get("/catalogos")).distritos;
+      const [{ usuario }, catalogos] = await Promise.all([api.get("/auth/sesion"), api.get("/catalogos")]);
+      if (usuario) {
+        location.replace("panel.html");
+        return;
+      }
+      this.distritos = catalogos.distritos;
     } catch (e) {
       this.mostrarAviso(e.message, "error");
     }

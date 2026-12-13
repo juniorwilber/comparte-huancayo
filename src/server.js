@@ -37,6 +37,14 @@ export async function iniciar({ uri, puerto = config.puerto } = {}) {
   const servidor = app.listen(puerto, () => {
     console.log(`Comparte Huancayo en http://localhost:${puerto}`);
   });
+  servidor.on("error", (error) => {
+    if (error.code === "EADDRINUSE") {
+      console.error(`El puerto ${puerto} ya está en uso. Cierra la otra instancia o cambia PORT en el archivo .env.`);
+    } else {
+      console.error(error);
+    }
+    process.exit(1);
+  });
 
   const cerrar = async () => {
     clearInterval(temporizador);

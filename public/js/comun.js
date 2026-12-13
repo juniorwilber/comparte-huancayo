@@ -29,11 +29,15 @@ export function alternarPreferencia(clase) {
 }
 
 // ---------- Formatos ----------
-const formatoFecha = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const formatoFecha = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric" });
+// Las fechas de vencimiento son días de calendario guardados a las 00:00 UTC: se muestran en UTC
+const formatoDia = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const formatoFechaHora = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-/** "12 dic. 2026" */
+/** Momento (publicación, entrega) en la hora local: "12 dic. 2026" */
 export const fecha = (valor) => (valor ? formatoFecha.format(new Date(valor)) : "—");
+/** Día de vencimiento: "12 dic. 2026" */
+export const fechaDia = (valor) => (valor ? formatoDia.format(new Date(valor)) : "—");
 /** "12 dic., 18:30" */
 export const fechaHora = (valor) => (valor ? formatoFechaHora.format(new Date(valor)) : "—");
 /** Número con separador de miles: 1 234,5 */
@@ -90,7 +94,7 @@ export const mixinBase = {
     };
   },
   methods: {
-    fecha, fechaHora, numero, vencimiento, iconoCategoria,
+    fecha, fechaDia, fechaHora, numero, vencimiento, iconoCategoria,
 
     /**
      * Muestra un aviso flotante. El aviso tiene role="status" para que los lectores de pantalla lo lean.
