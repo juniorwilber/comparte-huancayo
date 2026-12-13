@@ -140,3 +140,6 @@ footer h3 { color: #fff; font-size: 1.05rem; font-weight: 700; }
 
 /* Páginas de texto (privacidad) */
 .contenido-angosto { max-width: 820px; }
+
+/* Al saltar a una sección con el menú, el título no queda tapado por la barra fija */
+section[id] { scroll-margin-top: 72px; }
