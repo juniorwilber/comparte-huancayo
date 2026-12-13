@@ -26,7 +26,8 @@ export async function sembrar(db) {
   }
 
   const base = { password: PASSWORD_DEMO };
-  const admin = await Usuario.crear({ ...base, rol: "admin", nombre: "Coordinación Comparte Huancayo", correo: "admin@comparte.pe", telefono: "964000001", distrito: "Huancayo", organizacion: "Comparte Huancayo", direccion: "" });
+  // En la web publicada, el administrador usa su propia contraseña (ADMIN_PASSWORD) y no la de demostración
+  const admin = await Usuario.crear({ ...base, password: process.env.ADMIN_PASSWORD || PASSWORD_DEMO, rol: "admin", nombre: "Coordinación Comparte Huancayo", correo: "admin@comparte.pe", telefono: "964000001", distrito: "Huancayo", organizacion: "Comparte Huancayo", direccion: "" });
 
   const donantes = [];
   for (const d of [

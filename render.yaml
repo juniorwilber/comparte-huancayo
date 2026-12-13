@@ -1,0 +1,22 @@
+# Despliegue en Render (https://render.com) con el plan gratuito.
+# La base de datos es MongoDB Atlas (plan M0 gratuito): su cadena de conexión se pega en MONGO_URI.
+services:
+  - type: web
+    name: comparte-huancayo
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DB_NAME
+        value: comparte_huancayo
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false

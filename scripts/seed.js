@@ -12,6 +12,7 @@ try {
   const resumen = await sembrar(db);
   console.log("Datos de demostración cargados:", resumen);
   console.log(`Contraseña de todas las cuentas demo: ${PASSWORD_DEMO}`);
+  if (process.env.ADMIN_PASSWORD) console.log("El administrador usa la contraseña definida en ADMIN_PASSWORD.");
 } catch (error) {
   console.error("No se pudieron cargar los datos:", error.message);
   process.exitCode = 1;

@@ -98,6 +98,14 @@ npm run seed
 npm start
 ```
 
+### Opción 3: publicar en internet (Render + MongoDB Atlas, gratis)
+
+1. En [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) crea un clúster **M0** (gratuito), un usuario de base de datos y, en *Network Access*, permite el acceso desde `0.0.0.0/0` (Render no tiene IP fija). Copia la cadena de conexión `mongodb+srv://...`.
+2. En [Render](https://render.com) elige **New → Blueprint**, conecta este repositorio y pega la cadena en `MONGO_URI`. El archivo `render.yaml` configura lo demás (`NODE_ENV=production` y un `JWT_SECRET` aleatorio).
+3. Para cargar los datos de demostración en Atlas, pon la misma cadena en `MONGO_URI` de tu `.env` local, define `ADMIN_PASSWORD` con una contraseña propia para el administrador y ejecuta `npm run seed`. Vuelve a ejecutarlo antes de una demostración para renovar las fechas de vencimiento (borra los datos anteriores).
+
+En el plan gratuito, el servidor se apaga tras 15 minutos sin visitas: la primera carga después de eso tarda alrededor de un minuto.
+
 ### Cuentas de demostración
 
 Todas usan la contraseña `comparte2026`:
