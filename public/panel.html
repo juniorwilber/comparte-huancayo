@@ -55,6 +55,7 @@
         <li class="nav-item" v-for="p in pestanas" :key="p.id" role="presentation">
           <button class="nav-link btn-tactil" :class="{ active: pestana === p.id }" type="button" role="tab" :aria-selected="pestana === p.id" @click="pestana = p.id">
             <i class="bi" :class="p.icono"></i> {{ p.texto }}
+            <span v-if="p.id === 'donaciones' && avisosReserva.length" class="badge rounded-pill text-bg-danger ms-1">{{ avisosReserva.length }}<span class="visually-hidden"> reservas nuevas</span></span>
           </button>
         </li>
       </ul>
@@ -64,6 +65,17 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <h2 id="t-donaciones" class="h4 fw-bold mb-0">Mis donaciones</h2>
           <button v-if="!formDonacion" class="btn btn-primary btn-tactil" type="button" @click="nuevaDonacion"><i class="bi bi-plus-lg"></i> Publicar alimento</button>
+        </div>
+
+        <div v-if="avisosReserva.length" class="alert alert-success" role="status">
+          <h3 class="h6 fw-bold"><i class="bi bi-bell-fill"></i> {{ avisosReserva.length === 1 ? 'Un comedor reservó tu donación' : avisosReserva.length + ' comedores reservaron tus donaciones' }}</h3>
+          <ul class="mb-2 ps-3">
+            <li v-for="d in avisosReserva" :key="d._id">
+              <strong>{{ d.comedor.nombre }}</strong> reservó «{{ d.titulo }}» y pasará a recogerlo.
+              <a :href="enlaceWhatsapp(d.comedor.telefono, 'Hola, vi que reservaron «' + d.titulo + '» en Comparte Huancayo. Los espero para el recojo.')" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Escribirle</a>
+            </li>
+          </ul>
+          <button class="btn btn-sm btn-success" type="button" @click="marcarAvisosVistos" :disabled="ocupado"><i class="bi bi-check2"></i> Entendido</button>
         </div>
 
         <form v-if="formDonacion" class="caja-formulario mb-4" @submit.prevent="guardarDonacion" novalidate>
@@ -111,12 +123,18 @@
               <div id="ayuda-direccion" class="form-text"><i class="bi bi-lock"></i> Solo la verá el comedor que reserve.</div>
               <div class="invalid-feedback">{{ errores.direccionRecojo }}</div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-5">
               <label class="form-label" for="d-horario">Horario de recojo</label>
               <input id="d-horario" class="form-control" :class="{ 'is-invalid': errores.horarioRecojo }" v-model="formDonacion.horarioRecojo" placeholder="Ej: Hoy de 6 a 8 p. m.">
               <div class="invalid-feedback">{{ errores.horarioRecojo }}</div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-3">
+              <label class="form-label" for="d-hora-limite">Recoger hasta (opcional)</label>
+              <input id="d-hora-limite" type="time" class="form-control" :class="{ 'is-invalid': errores.horaLimite }" v-model="formDonacion.horaLimite" aria-describedby="ayuda-hora-limite">
+              <div id="ayuda-hora-limite" class="form-text">Después de esta hora ya no se puede recoger.</div>
+              <div class="invalid-feedback">{{ errores.horaLimite }}</div>
+            </div>
+            <div class="col-md-4">
               <label class="form-label" for="d-descripcion">Detalles (opcional)</label>
               <input id="d-descripcion" class="form-control" v-model="formDonacion.descripcion" placeholder="Estado, empaque, si hay que traer bolsas...">
             </div>
@@ -135,7 +153,7 @@
         <p v-if="misDonaciones.length === 0 && !formDonacion" class="texto-suave">Todavía no publicaste donaciones. ¡Empieza con el botón «Publicar alimento»!</p>
         <div class="row g-3">
           <div class="col-md-6 col-xl-4" v-for="d in misDonaciones" :key="d._id">
-            <article class="tarjeta">
+            <article class="tarjeta" :class="{ 'border border-2 border-success': d.avisoDonante && d.estado === 'reservada' }">
               <div class="tarjeta-cuerpo">
                 <div class="d-flex justify-content-between gap-2">
                   <h3 class="h6 fw-bold">{{ d.titulo }}</h3>
@@ -143,6 +161,7 @@
                 </div>
                 <div class="small texto-suave">{{ d.categoria }} · {{ numero(d.cantidad) }} {{ d.unidad }} (≈ {{ d.kg }} kg)</div>
                 <div class="small mt-1">Vence: {{ fechaDia(d.fechaVencimiento) }} · Publicado: {{ fecha(d.creado) }}</div>
+                <div v-if="d.horaLimite" class="small"><i class="bi bi-alarm"></i> Recoger hasta las {{ d.horaLimite }}</div>
                 <div v-if="d.comedor" class="alert alert-info small p-2 mt-2 mb-0">
                   <i class="bi bi-house-heart"></i> <strong>{{ d.comedor.nombre }}</strong><br>
                   <a :href="'tel:' + d.comedor.telefono"><i class="bi bi-telephone"></i> {{ d.comedor.telefono }}</a> ·
@@ -196,6 +215,7 @@
                 </div>
                 <span class="vence mt-2" :class="vencimiento(d.fechaVencimiento).clase">{{ vencimiento(d.fechaVencimiento).texto }}</span>
                 <div class="small mt-2"><i class="bi bi-geo-alt"></i> {{ d.distrito }} · <i class="bi bi-clock"></i> {{ d.horarioRecojo }}</div>
+                <div v-if="d.horaLimite" class="small fw-semibold"><i class="bi bi-alarm"></i> Recoger hasta las {{ d.horaLimite }}</div>
                 <p v-if="d.descripcion" class="small mb-0 mt-1">{{ d.descripcion }}</p>
               </div>
               <div class="tarjeta-pie d-grid">
@@ -209,6 +229,13 @@
       <!-- ================= COMEDOR: mis reservas ================= -->
       <section v-if="pestana === 'reservas'">
         <h2 class="h4 fw-bold">Mis reservas y recibidos</h2>
+        <div v-if="reservaReciente" class="alert alert-success d-flex flex-wrap align-items-center gap-3" role="status">
+          <div class="flex-grow-1">
+            <strong><i class="bi bi-check-circle-fill"></i> Reservaste «{{ reservaReciente.titulo }}».</strong><br>
+            Avisa a {{ reservaReciente.donante.nombre }} para que te espere{{ reservaReciente.horaLimite ? ' (recoger hasta las ' + reservaReciente.horaLimite + ')' : '' }}.
+          </div>
+          <a class="btn btn-success btn-tactil" :href="enlaceWhatsapp(reservaReciente.donante.telefono, mensajeReserva(reservaReciente))" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Avisar al donante por WhatsApp</a>
+        </div>
         <p v-if="reservas.length === 0" class="texto-suave">Aún no reservaste alimentos.</p>
         <div class="row g-3">
           <div class="col-md-6 col-xl-4" v-for="d in reservas" :key="d._id">
@@ -218,10 +245,10 @@
                 <div class="small texto-suave">{{ numero(d.cantidad) }} {{ d.unidad }} · vence {{ fechaDia(d.fechaVencimiento) }}</div>
                 <div v-if="d.estado === 'reservada'" class="alert alert-info small p-2 mt-2 mb-0">
                   <strong>Recoger en:</strong> {{ d.direccionRecojo }}, {{ d.distrito }}<br>
-                  <strong>Horario:</strong> {{ d.horarioRecojo }}<br>
+                  <strong>Horario:</strong> {{ d.horarioRecojo }}<span v-if="d.horaLimite"> · <strong>hasta las {{ d.horaLimite }}</strong></span><br>
                   <strong>Donante:</strong> {{ d.donante.nombre }} ·
-                  <a :href="'tel:' + d.donante.telefono"><i class="bi bi-telephone"></i> {{ d.donante.telefono }}</a> ·
-                  <a :href="enlaceWhatsapp(d.donante.telefono, 'Hola, soy de ' + usuario.organizacion + '. Reservamos «' + d.titulo + '» en Comparte Huancayo, ¿a qué hora podemos recogerlo?')" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+                  <a :href="'tel:' + d.donante.telefono"><i class="bi bi-telephone"></i> {{ d.donante.telefono }}</a>
+                  <a class="btn btn-sm btn-success d-block mt-2" :href="enlaceWhatsapp(d.donante.telefono, mensajeReserva(d))" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Avisar al donante por WhatsApp</a>
                 </div>
                 <div v-else-if="d.estado === 'entregada'" class="small mt-2 text-success"><i class="bi bi-check2-circle"></i> Recibido el {{ fecha(d.entregadaEn) }}</div>
               </div>

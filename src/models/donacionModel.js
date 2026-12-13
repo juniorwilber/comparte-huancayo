@@ -25,8 +25,11 @@ const coleccion = () => obtenerDb().collection("donaciones");
  */
 const PROYECCION_PUBLICA = {
   titulo: 1, categoria: 1, cantidad: 1, unidad: 1, kg: 1, fechaVencimiento: 1,
-  distrito: 1, horarioRecojo: 1, descripcion: 1, estado: 1, "donante.nombre": 1, creado: 1
+  distrito: 1, horarioRecojo: 1, horaLimite: 1, descripcion: 1, estado: 1, "donante.nombre": 1, creado: 1
 };
+
+/** Hora en formato de 24 horas, "HH:MM" (lo que envía un <input type="time">). */
+const REGEX_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Hoy en Perú a las 00:00 UTC, para comparar vencimientos por día (ver hoyLima). */
 const inicioDelDia = () => hoyLima();
@@ -59,6 +62,8 @@ export function validar(datos) {
   };
   const cantidad = Number(datos.cantidad);
   const vence = aDia(datos.fechaVencimiento);
+  // Hora límite de recojo (opcional): pedida por donantes y comedores en las entrevistas
+  const horaLimite = texto(datos.horaLimite, 5);
 
   if (donacion.titulo.length < 3) errores.titulo = "Describe el alimento en pocas palabras (mínimo 3 letras).";
   if (!CATEGORIAS.includes(donacion.categoria)) errores.categoria = "Elige una categoría.";
@@ -67,6 +72,7 @@ export function validar(datos) {
   if (!DISTRITOS.includes(donacion.distrito)) errores.distrito = "Elige un distrito.";
   if (donacion.direccionRecojo.length < 5) errores.direccionRecojo = "Escribe dónde se recoge.";
   if (donacion.horarioRecojo.length < 3) errores.horarioRecojo = "Indica el horario de recojo.";
+  if (horaLimite && !REGEX_HORA.test(horaLimite)) errores.horaLimite = "Indica la hora límite, por ejemplo 20:00.";
   if (Number.isNaN(vence.getTime())) {
     errores.fechaVencimiento = "Indica la fecha de vencimiento.";
   } else if (vence < inicioDelDia()) {
@@ -81,6 +87,7 @@ export function validar(datos) {
     // Peso estimado en kg para las métricas de impacto
     kg: Math.round(cantidad * UNIDADES[donacion.unidad] * 100) / 100,
     fechaVencimiento: vence,
+    horaLimite: horaLimite || null,
     palabras: generarPalabras(donacion.titulo, donacion.categoria, donacion.descripcion)
   };
 }
@@ -195,7 +202,7 @@ export async function cancelar(id, usuario) {
   verificarDueno(actual, usuario);
   const resultado = await coleccion().findOneAndUpdate(
     { _id: actual._id, estado: { $in: ["disponible", "reservada"] } },
-    { $set: { estado: "cancelada", actualizado: new Date() } },
+    { $set: { estado: "cancelada", actualizado: new Date(), avisoDonante: false } },
     { returnDocument: "after", projection: { palabras: 0 } }
   );
   if (!resultado) throw crearError(409, "Esta donación ya no se puede cancelar.");
@@ -232,7 +239,9 @@ export async function reservar(id, comedor) {
       $set: {
         estado: "reservada",
         comedor: { id: comedor._id, nombre: comedor.organizacion || comedor.nombre, telefono: comedor.telefono, beneficiarios: comedor.beneficiarios || 0 },
-        reservadaEn: new Date()
+        reservadaEn: new Date(),
+        // El donante verá un aviso en su panel hasta que lo marque como visto
+        avisoDonante: true
       }
     },
     { returnDocument: "after", projection: { palabras: 0 } }
@@ -249,7 +258,7 @@ export async function reservar(id, comedor) {
 export async function liberar(id, comedor) {
   const resultado = await coleccion().findOneAndUpdate(
     { _id: aObjectId(id), estado: "reservada", "comedor.id": comedor._id },
-    { $set: { estado: "disponible", comedor: null, reservadaEn: null } },
+    { $set: { estado: "disponible", comedor: null, reservadaEn: null, avisoDonante: false } },
     { returnDocument: "after", projection: { palabras: 0 } }
   );
   if (!resultado) throw crearError(409, "Solo puedes liberar donaciones que tu comedor tiene reservadas.");
@@ -271,11 +280,24 @@ export async function confirmarEntrega(id, usuario) {
   }
   const resultado = await coleccion().findOneAndUpdate(
     { _id: actual._id, estado: "reservada" },
-    { $set: { estado: "entregada", entregadaEn: new Date() } },
+    { $set: { estado: "entregada", entregadaEn: new Date(), avisoDonante: false } },
     { returnDocument: "after", projection: { palabras: 0 } }
   );
   if (!resultado) throw crearError(409, "Solo se pueden entregar donaciones reservadas.");
   return resultado;
+}
+
+/**
+ * El donante marca como vistos los avisos de reserva de sus donaciones.
+ * @param {import("mongodb").ObjectId} idDonante
+ * @returns {Promise<number>} Cuántos avisos se marcaron.
+ */
+export async function marcarAvisosVistos(idDonante) {
+  const { modifiedCount } = await coleccion().updateMany(
+    { "donante.id": idDonante, avisoDonante: true },
+    { $set: { avisoDonante: false } }
+  );
+  return modifiedCount;
 }
 
 /**

@@ -55,6 +55,11 @@ export async function liberar(req, res) {
   res.json(await Donacion.liberar(req.params.id, req.usuario));
 }
 
+/** POST /api/donaciones/avisos/vistos — el donante ya vio quién reservó sus donaciones. */
+export async function marcarAvisosVistos(req, res) {
+  res.json({ marcados: await Donacion.marcarAvisosVistos(req.usuario._id) });
+}
+
 /** POST /api/donaciones/:id/entregar — confirma la entrega. */
 export async function confirmarEntrega(req, res) {
   res.json(await Donacion.confirmarEntrega(req.params.id, req.usuario));

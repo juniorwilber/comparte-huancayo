@@ -18,16 +18,16 @@ const diaVence = (n) => hoyLima(n);
 /**
  * Borra las colecciones y carga los datos de demostración.
  * @param {import("mongodb").Db} db
+ * @param {{passwordAdmin?:string}} [opciones] - En la web publicada, el administrador usa su propia contraseña.
  * @returns {Promise<Object>} Resumen de lo cargado.
  */
-export async function sembrar(db) {
+export async function sembrar(db, { passwordAdmin = PASSWORD_DEMO } = {}) {
   for (const nombre of ["usuarios", "donaciones", "necesidades", "mensajes"]) {
     await db.collection(nombre).deleteMany({});
   }
 
   const base = { password: PASSWORD_DEMO };
-  // En la web publicada, el administrador usa su propia contraseña (ADMIN_PASSWORD) y no la de demostración
-  const admin = await Usuario.crear({ ...base, password: process.env.ADMIN_PASSWORD || PASSWORD_DEMO, rol: "admin", nombre: "Coordinación Comparte Huancayo", correo: "admin@comparte.pe", telefono: "964000001", distrito: "Huancayo", organizacion: "Comparte Huancayo", direccion: "" });
+  const admin = await Usuario.crear({ ...base, password: passwordAdmin, rol: "admin", nombre: "Coordinación Comparte Huancayo", correo: "admin@comparte.pe", telefono: "964000001", distrito: "Huancayo", organizacion: "Comparte Huancayo", direccion: "" });
 
   const donantes = [];
   for (const d of [
@@ -63,6 +63,7 @@ export async function sembrar(db) {
     distrito: donante.distrito,
     direccionRecojo: donante.direccion,
     horarioRecojo: d.horario || "Lunes a sábado, 6:00 p. m. a 8:00 p. m.",
+    horaLimite: d.horaLimite || null,
     descripcion: d.descripcion || "",
     estado: "disponible",
     donante: { id: donante._id, nombre: donante.organizacion || donante.nombre, telefono: donante.telefono },
@@ -77,15 +78,15 @@ export async function sembrar(db) {
 
   const lista = [
     // Disponibles
-    donacion(panaderia, { titulo: "Pan francés del día", categoria: "Panadería", cantidad: 120, unidad: "unidades", vence: diaVence(1), descripcion: "Pan que no se vendió hoy, en buen estado. Traer bolsas." }),
-    donacion(mercado, { titulo: "Plátanos de seda maduros", categoria: "Frutas y verduras", cantidad: 25, unidad: "kg", vence: diaVence(2), descripcion: "Maduros, ideales para mazamorra o queque." }),
+    donacion(panaderia, { titulo: "Pan francés del día", categoria: "Panadería", cantidad: 120, unidad: "unidades", vence: diaVence(1), horaLimite: "20:00", descripcion: "Pan que no se vendió hoy, en buen estado. Traer bolsas." }),
+    donacion(mercado, { titulo: "Plátanos de seda maduros", categoria: "Frutas y verduras", cantidad: 25, unidad: "kg", vence: diaVence(2), horaLimite: "13:00", horario: "Mañana de 7 a. m. a 1 p. m.", descripcion: "Maduros, ideales para mazamorra o queque." }),
     donacion(mercado, { titulo: "Tomates y zanahorias", categoria: "Frutas y verduras", cantidad: 18, unidad: "kg", vence: diaVence(3) }),
     donacion(minimarket, { titulo: "Yogur bebible 1 L", categoria: "Lácteos", cantidad: 24, unidad: "litros", vence: diaVence(4), descripcion: "Fecha de vencimiento cercana, mantener refrigerado." }),
     donacion(minimarket, { titulo: "Arroz y fideos (empaque dañado)", categoria: "Abarrotes", cantidad: 15, unidad: "kg", vence: diaVence(60), descripcion: "Empaque externo roto, producto sellado por dentro." }),
     donacion(vecina, { titulo: "Papa amarilla", categoria: "Frutas y verduras", cantidad: 30, unidad: "kg", vence: diaVence(10), horario: "Domingo en la mañana" }),
     // Reservada
     donacion(panaderia, { titulo: "Bizcochos y tortas del día", categoria: "Panadería", cantidad: 40, unidad: "unidades", vence: diaVence(1) },
-      { estado: "reservada", comedor: datosComedor(esperanza), reservadaEn: new Date() })
+      { estado: "reservada", comedor: datosComedor(esperanza), reservadaEn: new Date(), avisoDonante: true })
   ];
 
   // Entregadas en los últimos meses (para que las métricas de impacto tengan historia)

@@ -143,6 +143,7 @@ Se copian los datos del donante y del comedor dentro de la donación (**desnorma
 | POST | `/api/mensajes` | público (con rate limit) |
 | GET | `/api/donaciones/mias` | donante, comedor |
 | POST | `/api/donaciones` | donante |
+| POST | `/api/donaciones/avisos/vistos` | donante (marca como vistos los avisos de reserva) |
 | PUT / DELETE | `/api/donaciones/:id` · POST `/:id/cancelar` | donante dueño, admin |
 | POST | `/api/donaciones/:id/reservar` · `/:id/liberar` | comedor (verificado) |
 | POST | `/api/donaciones/:id/entregar` | donante o comedor de esa donación |

@@ -16,7 +16,8 @@ dns.promises.setServers([...publicos, ...dns.promises.getServers()]);
 try {
   const db = await conectar();
   await crearIndices(db);
-  const resumen = await sembrar(db);
+  // En la web publicada, el administrador usa su propia contraseña (ADMIN_PASSWORD) y no la de demostración
+  const resumen = await sembrar(db, { passwordAdmin: process.env.ADMIN_PASSWORD || PASSWORD_DEMO });
   console.log("Datos de demostración cargados:", resumen);
   console.log(`Contraseña de todas las cuentas demo: ${PASSWORD_DEMO}`);
   if (process.env.ADMIN_PASSWORD) console.log("El administrador usa la contraseña definida en ADMIN_PASSWORD.");

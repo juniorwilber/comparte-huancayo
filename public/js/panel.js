@@ -36,7 +36,7 @@ const PESTANAS = {
 const donacionVacia = (usuario) => ({
   titulo: "", categoria: "", cantidad: null, unidad: "kg", fechaVencimiento: "",
   distrito: usuario?.distrito || "", direccionRecojo: usuario?.direccion || "",
-  horarioRecojo: "", descripcion: ""
+  horarioRecojo: "", horaLimite: "", descripcion: ""
 });
 const necesidadVacia = () => ({ categoria: "", descripcion: "", urgencia: "media", activa: true });
 
@@ -58,7 +58,9 @@ createApp({
       misDonaciones: [],
       formDonacion: null, // null = formulario cerrado
       editandoId: null,
+      temporizadorAvisos: null,
       // Comedor
+      reservaReciente: null, // la que el comedor acaba de reservar, para avisar al donante
       disponibles: [],
       filtroDisponibles: { q: "", categoria: "", distrito: "" },
       reservas: [],
@@ -87,6 +89,10 @@ createApp({
     nombreRol() {
       return { donante: "Donante", comedor: "Comedor", admin: "Administración" }[this.usuario?.rol];
     },
+    /** Donaciones del donante que un comedor reservó y que aún no vio. */
+    avisosReserva() {
+      return this.misDonaciones.filter((d) => d.avisoDonante && d.estado === "reservada");
+    },
     pendientesVerificar() {
       return this.usuarios.filter((u) => u.rol === "comedor" && !u.verificado).length;
     },
@@ -101,6 +107,7 @@ createApp({
   watch: {
     pestana(nueva) {
       this.errores = {};
+      if (nueva !== "reservas") this.reservaReciente = null;
       this.cargarPestana(nueva);
     },
     filtroDisponibles: { deep: true, handler() { this.cargarPestana("disponibles"); } },
@@ -179,7 +186,7 @@ createApp({
     editarDonacion(d) {
       this.editandoId = d._id;
       this.errores = {};
-      this.formDonacion = { ...d, fechaVencimiento: d.fechaVencimiento.slice(0, 10), declara: false };
+      this.formDonacion = { ...d, fechaVencimiento: d.fechaVencimiento.slice(0, 10), horaLimite: d.horaLimite || "", declara: false };
     },
     async guardarDonacion() {
       // Compromiso ético del donante con la inocuidad del alimento
@@ -201,15 +208,35 @@ createApp({
       if (!confirm(`¿Eliminar definitivamente "${d.titulo}"? Esta acción no se puede deshacer.`)) return;
       this.ejecutar(() => api.eliminar(`/donaciones/${d._id}`), "Donación eliminada.");
     },
+    marcarAvisosVistos() {
+      this.ejecutar(() => api.post("/donaciones/avisos/vistos"), null);
+    },
+    /** Revisa cada minuto si un comedor reservó, sin recargar la página. */
+    async revisarAvisos() {
+      if (this.pestana !== "donaciones" || this.formDonacion || this.ocupado) return;
+      this.misDonaciones = await api.get("/donaciones/mias").catch(() => this.misDonaciones);
+    },
     confirmarEntrega(d) {
       if (!confirm(`¿Confirmas que "${d.titulo}" ya fue entregado?`)) return;
       this.ejecutar(() => api.post(`/donaciones/${d._id}/entregar`), "¡Entrega confirmada! Se sumó al impacto de la comunidad.");
     },
 
     // ---------- Comedor ----------
-    reservar(d) {
+    async reservar(d) {
       if (!confirm(`¿Reservar "${d.titulo}"? Te comprometes a recogerlo en el horario indicado.`)) return;
-      this.ejecutar(() => api.post(`/donaciones/${d._id}/reservar`), "¡Reservado! Lo verás en «Mis reservas» con la dirección y el teléfono.");
+      let reservada = null;
+      const ok = await this.ejecutar(async () => { reservada = await api.post(`/donaciones/${d._id}/reservar`); }, "¡Reservado!");
+      if (ok) {
+        // Lleva a «Mis reservas», donde se muestra el botón para avisar al donante por WhatsApp
+        this.reservaReciente = reservada;
+        this.pestana = "reservas";
+      }
+    },
+    /** Mensaje de WhatsApp con el que el comedor avisa al donante que reservó su alimento. */
+    mensajeReserva(d) {
+      const hasta = d.horaLimite ? ` (hasta las ${d.horaLimite})` : "";
+      return `Hola, le escribimos de ${this.usuario.organizacion || this.usuario.nombre}. Reservamos su donación «${d.titulo}» en Comparte Huancayo. ` +
+        `Pasaremos a recogerla en el horario indicado: ${d.horarioRecojo}${hasta}. ¡Muchas gracias!`;
     },
     liberar(d) {
       if (!confirm(`¿Liberar "${d.titulo}"? Volverá a estar disponible para otros comedores.`)) return;
@@ -282,6 +309,7 @@ createApp({
       this.impacto = sesion.impacto;
       this.catalogos = catalogos;
       this.pestana = this.pestanas[0].id;
+      if (this.usuario.rol === "donante") this.temporizadorAvisos = setInterval(() => this.revisarAvisos(), 60 * 1000);
       if (new URLSearchParams(location.search).get("bienvenida")) {
         this.mostrarAviso(`¡Bienvenido(a), ${this.usuario.nombre}! Tu cuenta fue creada.`);
         history.replaceState(null, "", "panel.html");

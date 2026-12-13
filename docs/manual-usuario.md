@@ -27,7 +27,7 @@ y ollas comunes de Huancayo. Funciona desde el navegador del celular o de la com
 ### Publicar un alimento
 1. En tu panel, pestaña **Mis donaciones**, pulsa **Publicar alimento**.
 2. Escribe qué alimento es, su categoría, la cantidad y la unidad (kg, unidades, litros o raciones).
-3. Indica la **fecha de vencimiento** (no se aceptan alimentos vencidos), la dirección y el horario de recojo.
+3. Indica la **fecha de vencimiento** (no se aceptan alimentos vencidos), la dirección y el horario de recojo. Si quieres, pon la **hora límite** («Recoger hasta»): después de esa hora ya no se puede recoger.
 4. Marca la declaración de que el alimento está en buen estado y pulsa **Publicar**.
 
 Tu dirección **no se muestra al público**: solo la ve el comedor que reserve.
@@ -35,6 +35,7 @@ Tu dirección **no se muestra al público**: solo la ve el comedor que reserve.
 ![Publicar donación](capturas/donante-publicar.png)
 
 ### Cuando un comedor reserva
+Aparece un **aviso verde** arriba («Un comedor reservó tu donación») y un número rojo en la pestaña **Mis donaciones**. El panel lo revisa solo cada minuto. Pulsa **Entendido** para quitar el aviso.
 La tarjeta cambia a **Reservada** y aparecen el nombre y el celular del comedor, con botones para llamar o escribir por WhatsApp.
 Cuando lo recojan, pulsa **Ya se entregó**.
 
@@ -49,7 +50,8 @@ En la pestaña **Necesidades** puedes ver qué alimentos están pidiendo los com
 
 ### Reservar alimentos
 1. Pestaña **Alimentos disponibles**: busca por nombre o filtra por categoría y distrito.
-2. Pulsa **Reservar**. Te comprometes a recoger el alimento en el horario indicado.
+2. Pulsa **Reservar**. Te comprometes a recoger el alimento en el horario indicado (y antes de la hora límite, si la tiene).
+3. Se abre **Mis reservas** con el botón **Avisar al donante por WhatsApp**: el mensaje ya viene escrito con el alimento y el horario.
 
 ### Recoger
 1. Pestaña **Mis reservas**: verás la **dirección**, el **horario** y el **celular** del donante.

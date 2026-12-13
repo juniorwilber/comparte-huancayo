@@ -21,8 +21,8 @@ gratuito, desde el celular y sin intermediarios.
 | Rol | Puede hacer |
 |---|---|
 | **Visitante** | Ver alimentos disponibles (sin datos de contacto), necesidades de los comedores, comedores verificados y el impacto; enviar un mensaje |
-| **Donante** | Registrarse; publicar, editar, cancelar y eliminar sus donaciones; confirmar la entrega; ver su impacto |
-| **Comedor** | Registrarse (queda pendiente de verificación); reservar y liberar alimentos; ver la dirección y el celular para recoger; confirmar la recepción; publicar sus necesidades (CRUD) |
+| **Donante** | Registrarse; publicar, editar, cancelar y eliminar sus donaciones con hora límite de recojo; recibir un aviso cuando un comedor reserva; confirmar la entrega; ver su impacto |
+| **Comedor** | Registrarse (queda pendiente de verificación); reservar y liberar alimentos; avisar al donante por WhatsApp al reservar; ver la dirección y el celular para recoger; confirmar la recepción; publicar sus necesidades (CRUD) |
 | **Administrador** | Ver reportes por distrito, mes, categoría y comedor; verificar comedores; activar, desactivar y eliminar cuentas; moderar donaciones; leer los mensajes |
 
 Otras características:

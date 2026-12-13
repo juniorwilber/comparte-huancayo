@@ -140,6 +140,36 @@ test("flujo completo: donante publica, comedor reserva y confirma, impacto sube"
   assert.equal(Math.round((despues - antes) * 10) / 10, 5); // 20 unidades x 0.25 kg
 });
 
+test("hora límite de recojo y aviso al donante cuando un comedor reserva", async () => {
+  const donante = await entrar("mercado@demo.pe");
+  const comedor = await entrar("comedor3@demo.pe");
+  const datos = {
+    titulo: "Lechugas frescas", categoria: "Frutas y verduras", cantidad: 6, unidad: "kg",
+    fechaVencimiento: manana(), distrito: "Huancayo", direccionRecojo: "Mercado Modelo, puesto 45", horarioRecojo: "Mañana temprano"
+  };
+  // Una hora mal escrita se rechaza
+  const mala = await donante("POST", "/donaciones", { ...datos, horaLimite: "25:99" });
+  assert.equal(mala.estado, 400);
+  assert.ok(mala.cuerpo.errores.horaLimite);
+
+  const creada = await donante("POST", "/donaciones", { ...datos, horaLimite: "10:30" });
+  assert.equal(creada.estado, 201);
+  const id = creada.cuerpo._id;
+  // El público ve la hora límite
+  const publica = (await cliente()("GET", "/donaciones?q=lechugas")).cuerpo.find((d) => d._id === id);
+  assert.equal(publica.horaLimite, "10:30");
+
+  await comedor("POST", `/donaciones/${id}/reservar`);
+  const conAviso = (await donante("GET", "/donaciones/mias")).cuerpo.find((d) => d._id === id);
+  assert.equal(conAviso.avisoDonante, true);
+
+  // Solo el donante marca sus avisos como vistos
+  assert.equal((await comedor("POST", "/donaciones/avisos/vistos")).estado, 403);
+  assert.equal((await donante("POST", "/donaciones/avisos/vistos")).estado, 200);
+  const visto = (await donante("GET", "/donaciones/mias")).cuerpo.find((d) => d._id === id);
+  assert.equal(visto.avisoDonante, false);
+});
+
 test("no se aceptan alimentos vencidos", async () => {
   const donante = await entrar("mercado@demo.pe");
   const r = await donante("POST", "/donaciones", {

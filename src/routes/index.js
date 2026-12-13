@@ -5,7 +5,7 @@
  * | Rol      | Puede                                                                 |
  * |----------|-----------------------------------------------------------------------|
  * | Público  | ver donaciones disponibles, necesidades, comedores, impacto; contacto |
- * | donante  | CRUD de sus donaciones, confirmar entregas                             |
+ * | donante  | CRUD de sus donaciones, avisos de reserva, confirmar entregas          |
  * | comedor  | reservar/liberar donaciones, confirmar recepción, CRUD de necesidades |
  * | admin    | todo lo anterior + usuarios, verificación de comedores, mensajes      |
  * @module routes/index
@@ -42,6 +42,7 @@ rutas.get("/donaciones", donaciones.listarDisponibles);
 rutas.get("/donaciones/mias", autenticar, autorizar("donante", "comedor"), donaciones.listarMias);
 rutas.get("/donaciones/todas", soloAdmin, donaciones.listarTodas);
 rutas.post("/donaciones", autenticar, autorizar("donante"), donaciones.crear);
+rutas.post("/donaciones/avisos/vistos", autenticar, autorizar("donante"), donaciones.marcarAvisosVistos);
 rutas.put("/donaciones/:id", autenticar, autorizar("donante", "admin"), donaciones.actualizar);
 rutas.delete("/donaciones/:id", autenticar, autorizar("donante", "admin"), donaciones.eliminar);
 rutas.post("/donaciones/:id/cancelar", autenticar, autorizar("donante", "admin"), donaciones.cancelar);

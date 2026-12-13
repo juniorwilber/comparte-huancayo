@@ -135,6 +135,7 @@
                 <ul class="list-unstyled small mt-2 mb-0">
                   <li><i class="bi bi-geo-alt"></i> {{ d.distrito }}</li>
                   <li><i class="bi bi-clock"></i> {{ d.horarioRecojo }}</li>
+                  <li v-if="d.horaLimite"><i class="bi bi-alarm"></i> Recoger hasta las {{ d.horaLimite }}</li>
                   <li><i class="bi bi-shop"></i> {{ d.donante.nombre }}</li>
                 </ul>
               </div>
