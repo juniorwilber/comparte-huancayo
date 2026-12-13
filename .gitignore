@@ -1,0 +1,17 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno (contienen el secreto de los tokens)
+.env
+
+# Informe y video (se entregan aparte)
+docs/*.docx
+docs/*.mp4
+
+# Archivos del sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Configuración del editor
+.vscode/
