@@ -2,9 +2,16 @@
  * Carga los datos de demostración en la base de datos configurada en .env (npm run seed).
  * ¡Borra los datos existentes! Úsalo solo en desarrollo.
  */
+import dns from "node:dns";
 import { conectar, desconectar } from "../src/config/db.js";
 import { crearIndices } from "../src/models/indices.js";
 import { sembrar, PASSWORD_DEMO } from "./datos-demo.js";
+
+// Algunos routers domésticos rechazan las consultas DNS que usa Node para las cadenas
+// mongodb+srv:// de MongoDB Atlas. Se prueban primero DNS públicos y luego los del sistema.
+const publicos = ["8.8.8.8", "1.1.1.1"];
+dns.setServers([...publicos, ...dns.getServers()]);
+dns.promises.setServers([...publicos, ...dns.promises.getServers()]);
 
 try {
   const db = await conectar();
